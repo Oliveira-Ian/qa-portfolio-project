@@ -41,6 +41,12 @@ const envSchema = z.object({
    */
   TRUST_PROXY: z.string().min(1).default('loopback,linklocal,uniquelocal'),
   /**
+   * Requests a minute each session (or address, without one) may make. Unset, it
+   * is 100 in production and, anywhere else, high enough to never be met: a
+   * developer or an automated suite goes through many screens a minute.
+   */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().optional(),
+  /**
    * Public sign-up (`POST /api/auth/register`). Off unless set to `true`: a
    * company adds its own members (plan § 2.7); the route does not exist otherwise.
    */
@@ -76,6 +82,10 @@ function loadEnv() {
 }
 
 export const env = loadEnv();
+
+/** The API-wide ceiling; sign-in has its own, the same in every environment. */
+export const rateLimitPerMinute =
+  env.RATE_LIMIT_PER_MINUTE ?? (env.NODE_ENV === 'production' ? 100 : 10_000);
 
 export type Env = typeof env;
 

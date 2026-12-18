@@ -425,7 +425,7 @@ Every route also attaches its Zod schema to Fastify purely as **OpenAPI document
 
 ## Rate limiting
 
-`@fastify/rate-limit` (`apps/api/src/app.ts`) caps every route at 100 requests/minute per session by default (per IP without one). `POST /api/auth/login` and `POST /api/auth/register` override that to 5/minute — bcrypt makes each login attempt costly enough on its own (`apps/api/src/modules/auth/password.ts`) that this is as much a CPU-exhaustion guard as a brute-force one. `GET /health` opts out entirely (`config: { rateLimit: false }`), since a liveness probe hitting it every few seconds shouldn't share a bucket with real traffic from the same IP. A request over the limit answers **429** with `@fastify/rate-limit`'s own body, outside the `{ success, error }` envelope — same category of infrastructure-level response as CORS, not a domain error `error-handler.ts` decides.
+`@fastify/rate-limit` (`apps/api/src/app.ts`) caps every route at 100 requests/minute per session in production (per IP without one); development and tests get 10,000, and `RATE_LIMIT_PER_MINUTE` overrides either. `POST /api/auth/login` and `POST /api/auth/register` override that to 5/minute — bcrypt makes each login attempt costly enough on its own (`apps/api/src/modules/auth/password.ts`) that this is as much a CPU-exhaustion guard as a brute-force one. `GET /health` opts out entirely (`config: { rateLimit: false }`), since a liveness probe hitting it every few seconds shouldn't share a bucket with real traffic from the same IP. A request over the limit answers **429** with `@fastify/rate-limit`'s own body, outside the `{ success, error }` envelope — same category of infrastructure-level response as CORS, not a domain error `error-handler.ts` decides.
 
 ## Security headers
 

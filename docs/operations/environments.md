@@ -39,7 +39,9 @@ Every API request comes from the web server, not the browser. The API therefore 
 `X-Forwarded-For` from loopback and private networks only (`TRUST_PROXY`, Fastify's `trustProxy`),
 the web server forwards the visitor's address (the last entry its own proxy appended), and the global
 limit is counted per session (a hash of the token) or, without one, per visitor address. Sign-in's
-stricter limit is per visitor too. Set `TRUST_PROXY` to the hosting's proxy network if it differs.
+stricter limit is per visitor too. The global limit is 100 a minute in production and 10,000
+elsewhere (`RATE_LIMIT_PER_MINUTE` overrides it), so automated suites don't meet it; sign-in's is 5 a
+minute everywhere. Set `TRUST_PROXY` to the hosting's proxy network if it differs.
 
 ## Environments
 
