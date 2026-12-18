@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
 
   experimental: {
+    // A photo is sent through a Server Action: the API's 5 MB limit plus the form around it.
+    serverActions: { bodySizeLimit: '6mb' },
     // Both ship a barrel entry with thousands of re-exports; without this the
     // dev server and every cold start pay to load all of them to use a handful.
     optimizePackageImports: ['lucide-react', 'radix-ui'],

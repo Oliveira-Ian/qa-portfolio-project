@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AddressDto } from '../address.js';
 import { maxLengthMessage } from '../messages.js';
+import type { DocumentType } from '../person.js';
 import type { WorkOrderChecklistItemDto } from './checklists.js';
 import type { PhotoDto, SignatureDto } from './photos.js';
 import type { CatalogItemKind, EquipmentCriticality } from './records.js';
@@ -303,6 +304,7 @@ export interface WorkOrderDto extends WorkOrderListItemDto {
   /** What every technician must know before arriving — the customer's instructions. */
   serviceInstructions: string | null;
   customerPhone: string | null;
+  customerDocument: { type: DocumentType; value: string } | null;
   equipmentDetails: {
     manufacturer: string | null;
     model: string | null;

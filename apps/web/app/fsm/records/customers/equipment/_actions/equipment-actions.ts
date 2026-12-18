@@ -8,6 +8,11 @@ import type {
 import type { ActionResult } from '@/lib/actions';
 import { getCustomerOptions } from '../_data-access/customer-options';
 import { equipmentAccess, equipmentGrid } from '../_data-access/equipment-access';
+import {
+  addEquipmentPhoto,
+  captionEquipmentPhoto,
+  removeEquipmentPhoto,
+} from '../_data-access/equipment-photos';
 
 /** Creates the equipment, or updates it when `id` is given. */
 export async function saveEquipmentAction(
@@ -20,6 +25,30 @@ export async function saveEquipmentAction(
 /** All or nothing: one item with work orders and none is deleted. */
 export async function deleteEquipmentAction(ids: string[]): Promise<ActionResult> {
   return equipmentAccess.deleteMany(ids);
+}
+
+/** One photo, already shrunk by the browser, in the `file` field. */
+export async function addEquipmentPhotoAction(id: string, data: FormData): Promise<ActionResult> {
+  const file = data.get('file');
+
+  return file instanceof Blob
+    ? addEquipmentPhoto(id, file)
+    : { success: false, message: 'Invalid data' };
+}
+
+export async function captionEquipmentPhotoAction(
+  id: string,
+  photoId: string,
+  caption: string,
+): Promise<ActionResult> {
+  return captionEquipmentPhoto(id, photoId, caption);
+}
+
+export async function removeEquipmentPhotoAction(
+  id: string,
+  photoId: string,
+): Promise<ActionResult> {
+  return removeEquipmentPhoto(id, photoId);
 }
 
 export async function saveEquipmentGridAction(

@@ -4,10 +4,13 @@ import { useState } from 'react';
 import {
   ArrowRight,
   ArrowRightLeft,
+  Camera,
+  ClipboardCheck,
   ClipboardList,
   MessageSquare,
   Package,
   Pencil,
+  Signature,
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -19,7 +22,7 @@ import { businessDay, formatLongDay, formatTime } from '@/lib/fsm-format';
 import { useLocale, useT } from '@/lib/i18n/provider';
 import { cn } from '@/lib/utils';
 
-type Kind = 'all' | 'status' | 'assignment' | 'items' | 'notes' | 'edits';
+type Kind = 'all' | 'status' | 'assignment' | 'items' | 'proof' | 'notes' | 'edits';
 
 const KIND_OF: Record<WorkOrderEventDto['type'], Exclude<Kind, 'all'>> = {
   CREATED: 'status',
@@ -28,6 +31,10 @@ const KIND_OF: Record<WorkOrderEventDto['type'], Exclude<Kind, 'all'>> = {
   UNASSIGNED: 'assignment',
   ITEM_ADDED: 'items',
   ITEM_REMOVED: 'items',
+  CHECKLIST_CHANGED: 'proof',
+  PHOTO_ADDED: 'proof',
+  PHOTO_REMOVED: 'proof',
+  SIGNED: 'proof',
   NOTE: 'notes',
   UPDATED: 'edits',
 };
@@ -41,18 +48,22 @@ const ICON: Record<WorkOrderEventDto['type'], LucideIcon> = {
   NOTE: MessageSquare,
   ITEM_ADDED: Package,
   ITEM_REMOVED: Package,
+  CHECKLIST_CHANGED: ClipboardCheck,
+  PHOTO_ADDED: Camera,
+  PHOTO_REMOVED: Camera,
+  SIGNED: Signature,
 };
 
 /**
  * The History tab (board FSM-05c): every change, grouped by day, newest
  * first, with chips to show one kind of event — status, assignment, items,
- * notes, edits.
+ * proof of service (checklist, photos, signature), notes, edits.
  */
 export function WorkOrderHistory({ events }: { events: WorkOrderEventDto[] }) {
   const t = useT();
   const locale = useLocale();
   const [kind, setKind] = useState<Kind>('all');
-  const kinds: Kind[] = ['all', 'status', 'assignment', 'items', 'notes', 'edits'];
+  const kinds: Kind[] = ['all', 'status', 'assignment', 'items', 'proof', 'notes', 'edits'];
   const count = (value: Kind) =>
     value === 'all'
       ? events.length
@@ -128,7 +139,7 @@ export function WorkOrderHistory({ events }: { events: WorkOrderEventDto[] }) {
                 kind === value && 'border-foreground bg-foreground text-white hover:bg-foreground',
               )}
             >
-              {t(`fsmUi.workOrder.history.${value}`)}
+              {t(value === 'proof' ? 'fsmProof.history.proof' : `fsmUi.workOrder.history.${value}`)}
               <span
                 className={cn(
                   'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground/[.06] px-1.5 text-[11px] font-semibold tabular-nums',

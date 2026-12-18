@@ -19,6 +19,7 @@ import {
   formatAddress,
   formatWorkOrderNumber,
   type EquipmentDto,
+  type PhotoDto,
   type WorkOrderListItemDto,
 } from '@oliveira/schemas';
 import {
@@ -43,6 +44,7 @@ import { formatShortDate, formatShortDateTime } from '@/lib/fsm-format';
 import { useLocale, useT } from '@/lib/i18n/provider';
 import { ROUTES } from '@/lib/navigation/routes';
 import { cn } from '@/lib/utils';
+import { EquipmentPhotos } from './equipment-photos';
 
 export type EquipmentTab = 'overview' | 'details' | 'history';
 
@@ -50,6 +52,8 @@ interface EquipmentRecordProps {
   equipment: EquipmentDto;
   /** Its work orders, newest first — `null` without `work-order:view`. */
   workOrders: WorkOrderListItemDto[] | null;
+  /** Oldest first. */
+  photos: PhotoDto[];
   tab: EquipmentTab;
   now: string;
   can: { edit: boolean; createWorkOrder: boolean };
@@ -65,7 +69,14 @@ const day = (value: string | null) => (value ? `${value}T12:00:00Z` : null);
  * plan, recent service, where it is, lifecycle), Details (read-only) and
  * Service history.
  */
-export function EquipmentRecord({ equipment, workOrders, tab, now, can }: EquipmentRecordProps) {
+export function EquipmentRecord({
+  equipment,
+  workOrders,
+  photos,
+  tab,
+  now,
+  can,
+}: EquipmentRecordProps) {
   const t = useT();
   const locale = useLocale();
   const base = ROUTES.fsm.equipment.view(equipment.id);
@@ -224,7 +235,9 @@ export function EquipmentRecord({ equipment, workOrders, tab, now, can }: Equipm
           workOrders={orders}
           now={now}
           warrantyValid={warrantyValid}
-        />
+        >
+          <EquipmentPhotos equipmentId={equipment.id} photos={photos} canEdit={can.edit} />
+        </EquipmentOverview>
       )}
     </div>
   );
@@ -235,11 +248,14 @@ function EquipmentOverview({
   workOrders,
   now,
   warrantyValid,
+  children,
 }: {
   equipment: EquipmentDto;
   workOrders: WorkOrderListItemDto[];
   now: string;
   warrantyValid: boolean | null;
+  /** The photos, after the recent service. */
+  children: React.ReactNode;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -356,6 +372,8 @@ function EquipmentOverview({
             </ul>
           )}
         </FsmCard>
+
+        {children}
       </div>
 
       <aside className="flex min-w-0 flex-col gap-5">

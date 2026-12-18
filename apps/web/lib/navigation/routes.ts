@@ -68,7 +68,19 @@ export const ROUTES = {
     equipment: record('/fsm/records/customers/equipment'),
     catalogItems: record('/fsm/records/catalog/products-services'),
     workOrderTypes: record('/fsm/settings/work-orders/work-order-types'),
+    checklists: record('/fsm/settings/work-orders/checklists'),
     branches: record('/fsm/settings/company/branches'),
+    /** Photos, signatures and reports, read through this app with the session (`app/fsm/files`). */
+    files: {
+      workOrderPhoto: (id: string, photoId: string) =>
+        `/fsm/files/work-orders/${id}/photos/${photoId}`,
+      /** `version`: when it was signed, so a replaced signature is not read from the cache. */
+      signature: (id: string, version: string) =>
+        `/fsm/files/work-orders/${id}/signature?v=${encodeURIComponent(version)}`,
+      report: (id: string) => `/fsm/files/work-orders/${id}/report`,
+      equipmentPhoto: (id: string, photoId: string) =>
+        `/fsm/files/equipment/${id}/photos/${photoId}`,
+    },
     profiles: {
       list: '/fsm/administration/access-control/profiles',
       new: '/fsm/administration/access-control/profiles/new',

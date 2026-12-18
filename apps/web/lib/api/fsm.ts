@@ -5,6 +5,9 @@ import type {
   BranchWriteInput,
   CatalogItemDto,
   CatalogItemWriteInput,
+  ChecklistAnswerInput,
+  ChecklistTemplateDto,
+  ChecklistTemplateWriteInput,
   CustomerDto,
   CustomerLinkInput,
   CustomerOptionDto,
@@ -13,11 +16,14 @@ import type {
   EquipmentWriteInput,
   FsmDashboardDto,
   PaginatedResult,
+  PhotoDto,
+  SignatureWriteInput,
   TechnicianDto,
   WorkOrderFilterOptionsDto,
   WorkOrderDto,
   WorkOrderItemWriteInput,
   WorkOrderListItemDto,
+  WorkOrderPhotoInput,
   WorkOrderRequest,
   WorkOrderStatusChange,
   WorkOrderTypeDto,
@@ -69,7 +75,6 @@ export const workOrderTypesApi = recordApi<WorkOrderTypeDto, WorkOrderTypeWriteI
   '/api/fsm/work-order-types',
 );
 
-/** Active customers matching `search`, with their addresses — for another record's form. */
 /** Makes a customer of someone the ERP registered. */
 export function requestCustomerLink(
   token: string,
@@ -82,6 +87,7 @@ export function requestCustomerLink(
   });
 }
 
+/** Active customers matching `search`, with their addresses — for another record's form. */
 export function requestCustomerOptions(
   token: string,
   filter: { search?: string; id?: string; ids?: string[]; includeInactive?: boolean } = {},
@@ -120,10 +126,54 @@ export function requestBranchOptions(token: string): Promise<ApiResult<BranchDto
   return apiRequest<BranchDto[]>('/api/fsm/branches/options', { token });
 }
 
+export const checklistsApi = recordApi<ChecklistTemplateDto, ChecklistTemplateWriteInput>(
+  '/api/fsm/checklists',
+);
+
+/* Photos of an equipment (`/api/fsm/equipment/:id/photos`). */
+
+const equipmentPhotosPath = (id: string) => `/api/fsm/equipment/${encodeURIComponent(id)}/photos`;
+
+export const equipmentPhotoPath = (id: string, photoId: string) =>
+  `${equipmentPhotosPath(id)}/${encodeURIComponent(photoId)}`;
+
+export function requestEquipmentPhotos(token: string, id: string): Promise<ApiResult<PhotoDto[]>> {
+  return apiRequest<PhotoDto[]>(equipmentPhotosPath(id), { token });
+}
+
+export function requestEquipmentPhotoAdd(
+  token: string,
+  id: string,
+  file: Blob,
+): Promise<ApiResult<PhotoDto>> {
+  return apiRequest<PhotoDto>(equipmentPhotosPath(id), { method: 'POST', token, file });
+}
+
+export function requestEquipmentPhotoCaption(
+  token: string,
+  id: string,
+  photoId: string,
+  caption: string,
+): Promise<ApiResult<PhotoDto>> {
+  return apiRequest<PhotoDto>(equipmentPhotoPath(id, photoId), {
+    method: 'PUT',
+    token,
+    body: { caption },
+  });
+}
+
+export function requestEquipmentPhotoRemove(
+  token: string,
+  id: string,
+  photoId: string,
+): Promise<ApiResult<MessageResponse>> {
+  return apiRequest<MessageResponse>(equipmentPhotoPath(id, photoId), { method: 'DELETE', token });
+}
+
 /* Work orders (`/api/fsm/work-orders`). */
 
 const WORK_ORDERS = '/api/fsm/work-orders';
-const workOrderPath = (id: string) => `${WORK_ORDERS}/${encodeURIComponent(id)}`;
+export const workOrderPath = (id: string) => `${WORK_ORDERS}/${encodeURIComponent(id)}`;
 
 export function requestWorkOrderList(
   token: string,
@@ -205,6 +255,82 @@ export function requestWorkOrderItemRemove(
   return apiRequest<WorkOrderDto>(`${workOrderPath(id)}/items/${encodeURIComponent(itemId)}`, {
     method: 'DELETE',
     token,
+  });
+}
+
+/** Another checklist for the work order, `''` for none. */
+export function requestWorkOrderChecklist(
+  token: string,
+  id: string,
+  templateId: string,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(`${workOrderPath(id)}/checklist`, {
+    method: 'PUT',
+    token,
+    body: { templateId },
+  });
+}
+
+export function requestChecklistAnswer(
+  token: string,
+  id: string,
+  itemId: string,
+  answer: ChecklistAnswerInput,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(`${workOrderPath(id)}/checklist/${encodeURIComponent(itemId)}`, {
+    method: 'PUT',
+    token,
+    body: answer,
+  });
+}
+
+export const workOrderPhotoPath = (id: string, photoId: string) =>
+  `${workOrderPath(id)}/photos/${encodeURIComponent(photoId)}`;
+
+export function requestWorkOrderPhotoAdd(
+  token: string,
+  id: string,
+  file: Blob,
+  { stage, caption, checklistItemId }: WorkOrderPhotoInput,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(`${workOrderPath(id)}/photos`, {
+    method: 'POST',
+    token,
+    file,
+    query: { stage, caption, checklistItemId },
+  });
+}
+
+export function requestWorkOrderPhotoCaption(
+  token: string,
+  id: string,
+  photoId: string,
+  caption: string,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(workOrderPhotoPath(id, photoId), {
+    method: 'PUT',
+    token,
+    body: { caption },
+  });
+}
+
+export function requestWorkOrderPhotoRemove(
+  token: string,
+  id: string,
+  photoId: string,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(workOrderPhotoPath(id, photoId), { method: 'DELETE', token });
+}
+
+export function requestWorkOrderSignature(
+  token: string,
+  id: string,
+  signature: SignatureWriteInput,
+): Promise<ApiResult<WorkOrderDto>> {
+  return apiRequest<WorkOrderDto>(`${workOrderPath(id)}/signature`, {
+    method: 'PUT',
+    token,
+    body: signature,
   });
 }
 

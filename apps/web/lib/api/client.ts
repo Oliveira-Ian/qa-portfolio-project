@@ -46,6 +46,8 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Sent as the body itself, in place of JSON — an image. */
+  file?: Blob;
   token?: string | undefined;
   query?: Record<string, string | undefined>;
 }
@@ -124,24 +126,39 @@ async function visitorAddress(): Promise<string | undefined> {
   }
 }
 
-export async function apiRequest<T>(
-  path: string,
-  { method = 'GET', body, token, query }: RequestOptions = {},
-): Promise<ApiResult<T>> {
-  const headers: Record<string, string> = {};
-
-  if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
+async function callerHeaders(token: string | undefined): Promise<Record<string, string>> {
   const clientAddress = await visitorAddress();
 
-  if (clientAddress) {
-    headers['X-Forwarded-For'] = clientAddress;
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(clientAddress ? { 'X-Forwarded-For': clientAddress } : {}),
+  };
+}
+
+/** A file the API stores (a photo, a signature), or `null` when the caller may not have it. */
+export async function apiFile(path: string, token: string): Promise<Response | null> {
+  try {
+    const response = await fetch(buildUrl(path, undefined), {
+      headers: await callerHeaders(token),
+      cache: 'no-store',
+    });
+
+    return response.ok ? response : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function apiRequest<T>(
+  path: string,
+  { method = 'GET', body, file, token, query }: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  const headers = await callerHeaders(token);
+
+  if (file) {
+    headers['Content-Type'] = file.type;
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
   }
 
   let response: Response;
@@ -150,7 +167,7 @@ export async function apiRequest<T>(
     response = await fetch(buildUrl(path, query), {
       method,
       headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(file ? { body: file } : body === undefined ? {} : { body: JSON.stringify(body) }),
       // Session-scoped data is never cacheable across users.
       cache: 'no-store',
     });

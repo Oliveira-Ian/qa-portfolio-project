@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
 import { WorkOrderTypeForm } from '../_components/work-order-type-form';
-import { workOrderTypeAccess } from '../_data-access/work-order-type-access';
+import { getTypeChecklists, workOrderTypeAccess } from '../_data-access/work-order-type-access';
 
 interface WorkOrderTypePageProps {
   params: Promise<{ id: string }>;
@@ -23,5 +23,7 @@ export default async function WorkOrderTypePage({ params }: WorkOrderTypePagePro
 
   const type = await workOrderTypeAccess.get((await params).id);
 
-  return <WorkOrderTypeForm mode="view" type={type} canEdit />;
+  return (
+    <WorkOrderTypeForm mode="view" type={type} checklists={await getTypeChecklists(type)} canEdit />
+  );
 }

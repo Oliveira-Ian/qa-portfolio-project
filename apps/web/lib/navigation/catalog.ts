@@ -1,6 +1,7 @@
 import {
   Blocks,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   Contact,
   Database,
@@ -230,6 +231,12 @@ const FSM_CATALOG = [
                 slug: 'work-order-types',
                 labelKey: 'nav.fsm.workOrderTypes',
                 icon: Tags,
+                permission: 'work-order-type:manage',
+              },
+              {
+                slug: 'checklists',
+                labelKey: 'nav.fsm.checklists',
+                icon: ClipboardCheck,
                 permission: 'work-order-type:manage',
               },
             ],

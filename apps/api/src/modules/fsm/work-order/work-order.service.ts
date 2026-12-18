@@ -90,7 +90,13 @@ const LIST_INCLUDE = {
 
 const RECORD_INCLUDE = {
   ...LIST_INCLUDE,
-  customer: { include: { person: { select: { name: true, phone: true, mobile: true } } } },
+  customer: {
+    include: {
+      person: {
+        select: { name: true, phone: true, mobile: true, document: true, documentType: true },
+      },
+    },
+  },
   equipment: {
     select: {
       id: true,
@@ -160,6 +166,10 @@ function toDto(row: RecordRow, createdBy: string, lastServiceAt: Date | null): W
     contact: row.contact,
     serviceInstructions: row.customer.serviceInstructions,
     customerPhone: row.customer.person.phone ?? row.customer.person.mobile,
+    customerDocument:
+      row.customer.person.documentType && row.customer.person.document
+        ? { type: row.customer.person.documentType, value: row.customer.person.document }
+        : null,
     equipmentDetails: row.equipment
       ? {
           manufacturer: row.equipment.manufacturer,

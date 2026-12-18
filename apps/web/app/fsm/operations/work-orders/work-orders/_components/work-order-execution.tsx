@@ -25,6 +25,8 @@ interface WorkOrderExecutionProps {
   onAddItem: (catalogItemId: string, quantity: string) => Promise<boolean>;
   onRemoveItem: (item: WorkOrderItemDto) => void;
   onAddNote: (message: string) => Promise<boolean>;
+  /** The customer's signature, between the work recorded and its outcome. */
+  children: React.ReactNode;
 }
 
 /**
@@ -41,6 +43,7 @@ export function WorkOrderExecution({
   onAddItem,
   onRemoveItem,
   onAddNote,
+  children,
 }: WorkOrderExecutionProps) {
   const t = useT();
   const locale = useLocale();
@@ -110,7 +113,7 @@ export function WorkOrderExecution({
               className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-divider bg-surface-2 px-3.5 py-3"
             >
               <span className="text-[12.5px] text-text-3">{tile.label}</span>
-              <span className="truncate text-[15px] font-semibold tabular-nums">{tile.value}</span>
+              <span className="text-[15px] font-semibold tabular-nums">{tile.value}</span>
               {tile.hint ? (
                 <span className="truncate text-[12px] text-text-3">{tile.hint}</span>
               ) : null}
@@ -255,6 +258,8 @@ export function WorkOrderExecution({
           )}
         </div>
       </FsmCard>
+
+      {children}
 
       <FsmCard
         title={t('fsmUi.workOrder.execution.outcome')}

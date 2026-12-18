@@ -5,6 +5,7 @@ import { can } from '@/lib/permissions';
 import { listWorkOrders } from '../../../../operations/work-orders/work-orders/_data-access/work-order-access';
 import { EquipmentRecord, type EquipmentTab } from '../_components/equipment-record';
 import { equipmentAccess } from '../_data-access/equipment-access';
+import { getEquipmentPhotos } from '../_data-access/equipment-photos';
 
 interface EquipmentRecordPageProps {
   params: Promise<{ id: string }>;
@@ -38,6 +39,7 @@ export default async function EquipmentRecordPage({
     can('FSM', 'work-order:view'),
     can('FSM', 'work-order:create'),
   ]);
+  const photos = await getEquipmentPhotos(id);
   const workOrders = canViewWorkOrders
     ? (await listWorkOrders({ ...EMPTY_LIST_QUERY, pageSize: 100 }, { equipmentId: id })).items
     : null;
@@ -48,6 +50,7 @@ export default async function EquipmentRecordPage({
     <EquipmentRecord
       equipment={equipment}
       workOrders={workOrders}
+      photos={photos}
       tab={tab}
       now={new Date().toISOString()}
       can={{ edit: canEdit, createWorkOrder: canCreateWorkOrder }}

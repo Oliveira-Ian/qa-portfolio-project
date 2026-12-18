@@ -13,6 +13,7 @@ import type {
 } from '@oliveira/schemas';
 import { ApiError, unwrap } from '@/lib/api/client';
 import {
+  checklistsApi,
   requestBranchOptions,
   requestCustomerOptions,
   requestTechnicians,
@@ -56,6 +57,16 @@ export const getWorkOrder = cache(async (id: string): Promise<WorkOrderDto> => {
 
   return result.data;
 });
+
+/** The active checklists a work order may be given. */
+export async function getChecklistChoices(): Promise<{ id: string; name: string }[]> {
+  const { token } = await requireSession();
+  const { items } = unwrap(
+    await checklistsApi.list(token, { ...EMPTY_LIST_QUERY, pageSize: 100 }, { f_active: 'true' }),
+  );
+
+  return items.map(({ id, name }) => ({ id, name }));
+}
 
 export interface WorkOrderFormOptions {
   types: WorkOrderTypeDto[];
