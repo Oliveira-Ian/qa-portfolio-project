@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -6,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { config as loadEnv } from 'dotenv';
 import { SEED_PROFILE_NAMES, type Product } from '@oliveira/schemas';
 import { PrismaClient } from '../apps/api/src/generated/prisma/client.js';
+import { seedChecklists } from './demo-checklists.js';
 import { seedErpPeople } from './demo-people.js';
 import { cnpj, cpf, id } from './demo-values.js';
 import {
@@ -50,6 +52,13 @@ const DEMO_EMAIL = (process.env.DEMO_LOGIN_EMAIL ?? `demo${DEMO_DOMAIN}`).toLowe
 const DEMO_PASSWORD = process.env.DEMO_LOGIN_PASSWORD;
 
 const COMPANY_ID = id(1, 1);
+
+/** Where the API keeps this company's photos and signatures (`apps/api/src/config/storage.ts`). */
+const COMPANY_FILES = path.join(
+  process.env.STORAGE_DIR ??
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '../apps/api/storage'),
+  COMPANY_ID,
+);
 
 const DAY = 24 * 60 * 60_000;
 
@@ -954,6 +963,9 @@ async function currentDatabase(): Promise<string> {
 async function deleteDemo(): Promise<void> {
   const where = { companyId: COMPANY_ID };
 
+  await prisma.photo.deleteMany({ where });
+  await prisma.workOrderSignature.deleteMany({ where });
+  await prisma.workOrderChecklistItem.deleteMany({ where });
   await prisma.workOrderEvent.deleteMany({ where });
   await prisma.workOrderItem.deleteMany({ where });
   await prisma.workOrder.deleteMany({ where });
@@ -962,6 +974,8 @@ async function deleteDemo(): Promise<void> {
   await prisma.customer.deleteMany({ where });
   await prisma.catalogItem.deleteMany({ where });
   await prisma.workOrderType.deleteMany({ where });
+  await prisma.checklistTemplateItem.deleteMany({ where });
+  await prisma.checklistTemplate.deleteMany({ where });
   await prisma.membershipProfile.deleteMany({ where });
   await prisma.productAccess.deleteMany({ where: { membership: { companyId: COMPANY_ID } } });
   await prisma.membership.deleteMany({ where });
@@ -982,6 +996,8 @@ async function deleteDemo(): Promise<void> {
 
   await prisma.gridColumnPreference.deleteMany({ where: { accountId: { in: accountIds } } });
   await prisma.accessAccount.deleteMany({ where: { id: { in: accountIds } } });
+
+  await rm(COMPANY_FILES, { recursive: true, force: true });
 }
 
 async function seedDemo(): Promise<void> {
@@ -1399,12 +1415,14 @@ async function seedDemo(): Promise<void> {
     }
   }
 
+  const checklists = await seedChecklists(prisma, COMPANY_ID);
+
   await prisma.fsmCounter.create({
     data: { companyId: COMPANY_ID, key: 'work-order', value: 1000 + WORK_ORDERS.length },
   });
 
   console.log(
-    `  demo: ${erpPeople} ERP people, ${CUSTOMERS.length} customers, ${EQUIPMENT.length} equipment, ${CATALOG.length} items, ${WORK_ORDERS.length} work orders`,
+    `  demo: ${erpPeople} ERP people, ${CUSTOMERS.length} customers, ${EQUIPMENT.length} equipment, ${CATALOG.length} items, ${checklists} checklists, ${WORK_ORDERS.length} work orders`,
   );
   console.log(`  demo account: ${DEMO_EMAIL} (membership ${demo.id})`);
 }
