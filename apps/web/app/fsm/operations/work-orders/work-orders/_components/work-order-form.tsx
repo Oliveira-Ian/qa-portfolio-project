@@ -49,7 +49,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { formatDuration, formatTime } from '@/lib/fsm-format';
+import { addToLocal, formatDuration, formatTime } from '@/lib/fsm-format';
 import { useLocale, useT } from '@/lib/i18n/provider';
 import { ROUTES } from '@/lib/navigation/routes';
 import { cn } from '@/lib/utils';
@@ -89,11 +89,6 @@ const STEP_FIELDS: Record<StepKey, (keyof WorkOrderFormValues)[]> = {
 };
 
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480];
-
-/** `yyyy-mm-ddThh:mm` + minutes, as calendar arithmetic (no time zone involved). */
-function addToLocal(local: string, minutes: number): string {
-  return new Date(Date.parse(`${local}:00.000Z`) + minutes * 60_000).toISOString().slice(0, 16);
-}
 
 /** "Mon, Nov 16 · 08:00" from a form's local date-time. */
 function formatLocal(local: string, locale: string, withWeekday = true): string {
