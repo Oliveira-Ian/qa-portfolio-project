@@ -34,6 +34,7 @@ import { useEntityForm } from '@/components/forms/use-entity-form';
 import { Callout, FsmCard, Hint, IconTile } from '@/components/fsm/record-layout';
 import { Avatar } from '@/components/fsm/person-chip';
 import { CriticalityPill, Pill, WorkOrderStatusPill } from '@/components/fsm/status-pill';
+import { Segmented } from '@/components/fsm/option-card';
 import { PriorityBadge } from '@/components/fsm/work-order-badges';
 import { AsyncCombobox } from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
@@ -708,30 +709,18 @@ export function WorkOrderForm({
         render={({ field }) => (
           <FormItem required className="col-span-12 md:col-span-6">
             <FormLabel>{t('fsm.workOrders.form.fields.priority')}</FormLabel>
-            <div
-              role="radiogroup"
-              aria-label={t('fsm.workOrders.form.fields.priority')}
-              className="grid grid-cols-4 gap-0.5 rounded-[10px] bg-fsm-track p-[3px]"
-              data-testid="work-order-form-priority"
-            >
-              {WORK_ORDER_PRIORITIES.map((priority) => (
-                <button
-                  key={priority}
-                  type="button"
-                  role="radio"
-                  aria-checked={field.value === priority}
-                  onClick={() => field.onChange(priority)}
-                  data-testid={`work-order-form-priority-${priority.toLowerCase()}`}
-                  className={cn(
-                    'flex h-[34px] min-w-0 items-center justify-center rounded-[7px] outline-none hover:bg-white/50 focus-visible:shadow-[0_0_0_2px_var(--olv-accent-600)]',
-                    field.value === priority &&
-                      'bg-surface shadow-[0_1px_2px_rgba(16,24,40,.1),0_0_0_1px_rgba(16,24,40,.04)] hover:bg-surface',
-                  )}
-                >
-                  <PriorityBadge priority={priority} className="truncate" />
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={t('fsm.workOrders.form.fields.priority')}
+              value={field.value}
+              onChange={field.onChange}
+              className="grid-cols-4"
+              testId="work-order-form-priority"
+              options={WORK_ORDER_PRIORITIES.map((priority) => ({
+                value: priority,
+                content: <PriorityBadge priority={priority} className="truncate" />,
+                testId: `work-order-form-priority-${priority.toLowerCase()}`,
+              }))}
+            />
             <FormMessage />
           </FormItem>
         )}
@@ -1215,7 +1204,12 @@ export function WorkOrderForm({
         {isEdit ? (
           <Hint icon={Info}>
             <b className="font-semibold">{t('fsmUi.workOrderForm.editRules.title')}</b>{' '}
-            {t('fsmUi.workOrderForm.editRules.body')} {t('fsmUi.workOrderForm.editRules.assign')}
+            {t('fsmUi.workOrderForm.editRules.body')}{' '}
+            {t(
+              canAssign
+                ? 'fsmUi.workOrderForm.editRules.assign'
+                : 'fsmUi.workOrderForm.editRules.assignBlocked',
+            )}
           </Hint>
         ) : null}
       </div>

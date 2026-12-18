@@ -29,5 +29,5 @@ export default async function EditEquipmentPage({ params }: EditEquipmentPagePro
   // The customer's addresses as they are now: the choices for where it is installed.
   const customer = await getCustomerOption(equipment.customer.id);
 
-  return <EquipmentForm mode="edit" equipment={equipment} customer={customer} />;
+  return <EquipmentForm equipment={equipment} customer={customer} />;
 }

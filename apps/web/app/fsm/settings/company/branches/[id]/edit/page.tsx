@@ -24,5 +24,5 @@ export default async function EditBranchPage({ params }: EditBranchPageProps) {
     redirect(ROUTES.fsm.branches.view(id));
   }
 
-  return <BranchForm mode="edit" branch={await branchAccess.get(id)} />;
+  return <BranchForm branch={await branchAccess.get(id)} />;
 }

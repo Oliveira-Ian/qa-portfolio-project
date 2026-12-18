@@ -16,5 +16,5 @@ export default async function NewCatalogItemPage() {
     redirect(ROUTES.fsm.catalogItems.list);
   }
 
-  return <CatalogItemForm mode="create" />;
+  return <CatalogItemForm />;
 }

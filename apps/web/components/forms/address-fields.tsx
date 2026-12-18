@@ -23,7 +23,32 @@ interface AddressFieldsProps {
   withDetails?: boolean;
   /** Oliveira FSM: when the site receives technicians (`serviceHours`), after the reference point. */
   withServiceHours?: boolean;
+  /** Oliveira FSM: laid out on the 12-column grid of its section cards. */
+  wide?: boolean;
 }
+
+/** Each field's share of the row: of 6 columns, or of the FSM's 12. */
+const SPAN = {
+  type: ['sm:col-span-2', 'col-span-12 md:col-span-3'],
+  label: ['sm:col-span-4', 'col-span-12 md:col-span-5'],
+  zipCode: ['sm:col-span-2', 'col-span-12 md:col-span-4'],
+  street: ['sm:col-span-4', 'col-span-12 md:col-span-6'],
+  number: ['sm:col-span-2', 'col-span-12 md:col-span-2'],
+  complement: ['sm:col-span-4', 'col-span-12 md:col-span-4'],
+  district: ['sm:col-span-2', 'col-span-12 md:col-span-4'],
+  city: ['sm:col-span-2', 'col-span-12 md:col-span-5'],
+  state: ['sm:col-span-2', 'col-span-12 md:col-span-3'],
+  reference: ['sm:col-span-6', 'col-span-12 md:col-span-7'],
+  serviceHours: ['sm:col-span-6', 'col-span-12 md:col-span-5'],
+} as const;
+
+/** The same on a single address, which has no type or label before the CEP. */
+const SINGLE_SPAN = {
+  ...SPAN,
+  zipCode: ['sm:col-span-2', 'col-span-12 md:col-span-2'],
+  street: ['sm:col-span-4', 'col-span-12 md:col-span-5'],
+  complement: ['sm:col-span-4', 'col-span-12 md:col-span-3'],
+} as const;
 
 export const ADDRESS_TYPE_LABEL: Record<AddressType, `common.address.types.${AddressType}`> = {
   COMMERCIAL: 'common.address.types.COMMERCIAL',
@@ -46,24 +71,27 @@ export function AddressFields<TValues extends FieldValues>({
   testIdPrefix,
   withDetails = false,
   withServiceHours = false,
+  wide = false,
 }: AddressFieldsProps) {
   const t = useT();
   const form = useFormContext<TValues>();
   const name = (field: string) => `${prefix}${field}` as Path<TValues>;
+  const span = (field: keyof typeof SPAN) =>
+    (withDetails ? SPAN : SINGLE_SPAN)[field][wide ? 1 : 0];
   const typeOptions = ADDRESS_TYPES.map((type) => ({
     value: type,
     label: t(ADDRESS_TYPE_LABEL[type]),
   }));
 
   return (
-    <div className="grid gap-5 sm:grid-cols-6">
+    <div className={wide ? 'grid grid-cols-12 gap-x-5 gap-y-[18px]' : 'grid gap-5 sm:grid-cols-6'}>
       {withDetails ? (
         <>
           <FormField
             control={form.control}
             name={name('type')}
             render={({ field }) => (
-              <FormItem className="sm:col-span-2" required>
+              <FormItem className={span('type')} required>
                 <FormLabel>{t('common.address.type')}</FormLabel>
                 <FormControl>
                   <Combobox
@@ -83,7 +111,7 @@ export function AddressFields<TValues extends FieldValues>({
             control={form.control}
             name={name('label')}
             render={({ field }) => (
-              <FormItem className="sm:col-span-4">
+              <FormItem className={span('label')}>
                 <FormLabel>{t('common.address.label')}</FormLabel>
                 <FormControl>
                   <Input
@@ -104,7 +132,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('zipCode')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('zipCode')}>
             <FormLabel>{t('common.address.zipCode')}</FormLabel>
             <FormControl>
               <MaskedInput
@@ -126,7 +154,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('street')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-4">
+          <FormItem className={span('street')}>
             <FormLabel>{t('common.address.street')}</FormLabel>
             <FormControl>
               <Input
@@ -145,7 +173,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('number')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('number')}>
             <FormLabel>{t('common.address.number')}</FormLabel>
             <FormControl>
               <Input
@@ -163,7 +191,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('complement')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-4">
+          <FormItem className={span('complement')}>
             <FormLabel>{t('common.address.complement')}</FormLabel>
             <FormControl>
               <Input
@@ -182,7 +210,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('district')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('district')}>
             <FormLabel>{t('common.address.district')}</FormLabel>
             <FormControl>
               <Input
@@ -200,7 +228,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('city')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('city')}>
             <FormLabel>{t('common.address.city')}</FormLabel>
             <FormControl>
               <Input
@@ -219,7 +247,7 @@ export function AddressFields<TValues extends FieldValues>({
         control={form.control}
         name={name('state')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('state')}>
             <FormLabel>{t('common.address.state')}</FormLabel>
             <FormControl>
               <Combobox
@@ -242,7 +270,7 @@ export function AddressFields<TValues extends FieldValues>({
           control={form.control}
           name={name('reference')}
           render={({ field }) => (
-            <FormItem className="sm:col-span-6">
+            <FormItem className={span('reference')}>
               <FormLabel>{t('common.address.reference')}</FormLabel>
               <FormControl>
                 <Input
@@ -263,7 +291,7 @@ export function AddressFields<TValues extends FieldValues>({
           control={form.control}
           name={name('serviceHours')}
           render={({ field }) => (
-            <FormItem className="sm:col-span-6">
+            <FormItem className={span('serviceHours')}>
               <FormLabel>{t('common.address.serviceHours')}</FormLabel>
               <FormControl>
                 <Input

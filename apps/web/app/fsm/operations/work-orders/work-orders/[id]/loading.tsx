@@ -1,3 +1,3 @@
-import { RecordLoading } from '@/components/layout/record-loading';
+import { FsmRecordLoading } from '@/components/fsm/record-loading';
 
-export default RecordLoading;
+export default FsmRecordLoading;

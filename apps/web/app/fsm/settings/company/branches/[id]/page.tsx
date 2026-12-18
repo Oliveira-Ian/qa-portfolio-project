@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
-import { BranchForm } from '../_components/branch-form';
+import { BranchRecord } from '../_components/branch-record';
 import { branchAccess } from '../_data-access/branch-access';
 
 interface BranchPageProps {
@@ -21,10 +21,13 @@ export default async function BranchPage({ params }: BranchPageProps) {
     return <NoPermission product="FSM" screen="nav.fsm.branches" />;
   }
 
-  const [branch, canEdit] = await Promise.all([
+  const [branch, canEdit, canViewWorkOrders] = await Promise.all([
     branchAccess.get((await params).id),
     can('FSM', 'branch:edit'),
+    can('FSM', 'work-order:view'),
   ]);
 
-  return <BranchForm mode="view" branch={branch} canEdit={canEdit} />;
+  return (
+    <BranchRecord branch={branch} can={{ edit: canEdit, viewWorkOrders: canViewWorkOrders }} />
+  );
 }

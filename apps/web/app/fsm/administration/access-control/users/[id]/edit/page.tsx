@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import { UserProfileForm } from '@/components/access-control/user-profile-form';
 import { NoPermission } from '@/components/platform/no-permission';
 import { EMPTY_LIST_QUERY } from '@/lib/list-query';
-import { ROUTES } from '@/lib/navigation/routes';
 import { can } from '@/lib/permissions';
 import { profileAccess } from '../../../profiles/_data-access/profile-access';
-import { setFsmProfileAction } from '../../_actions/user-actions';
+import { FsmUserProfileForm } from '../../_components/user-profile-form';
 import { getFsmAccount } from '../../_data-access/user-access';
 
 interface EditUserPageProps {
@@ -33,13 +31,5 @@ export default async function EditFsmUserPage({ params }: EditUserPageProps) {
     profileAccess.list({ ...EMPTY_LIST_QUERY, pageSize: 100 }),
   ]);
 
-  return (
-    <UserProfileForm
-      product="FSM"
-      account={account}
-      profiles={profiles.items}
-      setProfileAction={setFsmProfileAction}
-      basePath={ROUTES.fsm.users.list}
-    />
-  );
+  return <FsmUserProfileForm account={account} profiles={profiles.items} />;
 }

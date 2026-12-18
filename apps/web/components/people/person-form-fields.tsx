@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Contact, MapPin } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import {
   emptyAddressFormValues,
@@ -13,6 +13,7 @@ import {
 import { AddressFields } from '@/components/forms/address-fields';
 import { FormSection } from '@/components/forms/form-section';
 import { RepeatableCards } from '@/components/forms/repeatable-cards';
+import { IconTile } from '@/components/fsm/record-layout';
 import { PERSON_TYPE_ICON } from '@/components/people/person-badges';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
@@ -43,28 +44,7 @@ import { cn } from '@/lib/utils';
  */
 interface PersonFormFieldsProps {
   disabled?: boolean;
-  /**
-   * `customer`: an Oliveira FSM customer — the same record without the ERP's
-   * types (a product never sets them, docs/adr/0019), and the document always
-   * offered, optional.
-   */
-  variant?: 'erp' | 'customer';
-  /**
-   * Which sections to render, in their usual order — all of them by default.
-   * The Oliveira FSM's customer splits them across tabs (Details, Sites, Contacts).
-   */
-  sections?: readonly PersonSection[];
 }
-
-export type PersonSection = 'identification' | 'contact' | 'contacts' | 'addresses' | 'notes';
-
-const ALL_SECTIONS: readonly PersonSection[] = [
-  'identification',
-  'contact',
-  'contacts',
-  'addresses',
-  'notes',
-];
 
 function FieldGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid gap-5 sm:grid-cols-2">{children}</div>;
@@ -197,13 +177,13 @@ function TypesField({ disabled }: { disabled: boolean }) {
  * applicable, the same way the view mode hides Save instead of disabling it:
  * a visible-but-pointless field invites confusion about whether it matters.
  */
-function DocumentFields({ disabled, optional }: { disabled: boolean; optional: boolean }) {
+function DocumentFields({ disabled }: { disabled: boolean }) {
   const t = useT();
   const form = useFormContext<PersonFormValues>();
   const types = useWatch({ control: form.control, name: 'types' });
   const documentType = useWatch({ control: form.control, name: 'documentType' });
 
-  if (!optional && !requiresDocument(types)) {
+  if (!requiresDocument(types)) {
     return null;
   }
 
@@ -213,7 +193,7 @@ function DocumentFields({ disabled, optional }: { disabled: boolean; optional: b
         control={form.control}
         name="documentType"
         render={({ field }) => (
-          <FormItem required={!optional}>
+          <FormItem required>
             <FormLabel data-testid="person-form-label-document-type">
               {t('erp.people.form.fields.documentType')}
             </FormLabel>
@@ -244,7 +224,7 @@ function DocumentFields({ disabled, optional }: { disabled: boolean; optional: b
         control={form.control}
         name="document"
         render={({ field }) => (
-          <FormItem required={!optional}>
+          <FormItem required>
             <FormLabel data-testid="person-form-label-document">
               {t('erp.people.form.fields.document')}
             </FormLabel>
@@ -319,19 +299,29 @@ function RegistrationFields({ disabled }: { disabled: boolean }) {
 }
 
 /** One contact person: who, what they do there, and how to reach them. */
-function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boolean }) {
+function ContactItemFields({
+  prefix,
+  disabled,
+  wide,
+}: {
+  prefix: string;
+  disabled: boolean;
+  wide: boolean;
+}) {
   const t = useT();
   const form = useFormContext<PersonFormValues>();
   const name = (field: string) => `${prefix}${field}` as Parameters<typeof form.register>[0];
+  /** A field's share of the FSM's 12-column grid; nothing on the ERP's two columns. */
+  const span = (columns: string) => (wide ? `col-span-12 ${columns}` : undefined);
   const testId = (field: string) => `person-form-${prefix.replaceAll('.', '-')}${field}`;
 
   return (
-    <FieldGrid>
+    <div className={wide ? 'grid grid-cols-12 gap-x-5 gap-y-[18px]' : 'grid gap-5 sm:grid-cols-2'}>
       <FormField
         control={form.control}
         name={name('name')}
         render={({ field }) => (
-          <FormItem required>
+          <FormItem className={span('md:col-span-5')} required>
             <FormLabel>{t('common.contact.name')}</FormLabel>
             <FormControl>
               <Input
@@ -350,7 +340,7 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
         control={form.control}
         name={name('role')}
         render={({ field }) => (
-          <FormItem>
+          <FormItem className={span('md:col-span-3')}>
             <FormLabel>{t('common.contact.role')}</FormLabel>
             <FormControl>
               <Input
@@ -369,7 +359,7 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
         control={form.control}
         name={name('email')}
         render={({ field }) => (
-          <FormItem>
+          <FormItem className={span('md:col-span-4')}>
             <FormLabel>{t('common.contact.email')}</FormLabel>
             <FormControl>
               <Input
@@ -387,12 +377,12 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
           </FormItem>
         )}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className={wide ? 'contents' : 'grid gap-5 sm:grid-cols-2'}>
         <FormField
           control={form.control}
           name={name('phone')}
           render={({ field }) => (
-            <FormItem>
+            <FormItem className={span('md:col-span-3')}>
               <FormLabel>{t('common.contact.phone')}</FormLabel>
               <FormControl>
                 <MaskedInput
@@ -414,7 +404,7 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
           control={form.control}
           name={name('mobile')}
           render={({ field }) => (
-            <FormItem>
+            <FormItem className={span('md:col-span-3')}>
               <FormLabel>{t('common.contact.mobile')}</FormLabel>
               <FormControl>
                 <MaskedInput
@@ -437,7 +427,7 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
         control={form.control}
         name={name('notes')}
         render={({ field }) => (
-          <FormItem className="sm:col-span-2">
+          <FormItem className={span('md:col-span-6') ?? 'sm:col-span-2'}>
             <FormLabel>{t('common.contact.notes')}</FormLabel>
             <FormControl>
               <Input
@@ -451,317 +441,324 @@ function ContactItemFields({ prefix, disabled }: { prefix: string; disabled: boo
           </FormItem>
         )}
       />
-    </FieldGrid>
+    </div>
   );
 }
 
-export function PersonFormFields({
-  disabled = false,
-  variant = 'erp',
-  sections = ALL_SECTIONS,
-}: PersonFormFieldsProps) {
+interface PersonListProps {
+  disabled?: boolean;
+  /** Oliveira FSM: each item a section card, its fields on the 12-column grid. */
+  wide?: boolean;
+}
+
+const SECTION_CARD = 'rounded-xl border-border p-[22px] shadow-fsm-card';
+
+/** The people to talk to, one of them primary. */
+export function PersonContactCards({ disabled = false, wide = false }: PersonListProps) {
+  const t = useT();
+
+  return (
+    <RepeatableCards<PersonFormValues, 'contacts'>
+      name="contacts"
+      newItem={() => emptyContactFormValues()}
+      titleOf={(item) => item.name}
+      disabled={disabled}
+      {...(wide ? { itemIcon: <IconTile icon={Contact} />, itemClassName: SECTION_CARD } : {})}
+      testIdPrefix="person-form-contacts"
+      labels={{
+        item: (position) => t('common.contact.list.item', { position }),
+        add: t('common.contact.list.add'),
+        remove: t('common.contact.list.remove'),
+        primary: t('common.contact.list.primary'),
+        makePrimary: t('common.contact.list.makePrimary'),
+        empty: t('common.contact.list.empty'),
+      }}
+      renderItem={(prefix) => <ContactItemFields prefix={prefix} disabled={disabled} wide={wide} />}
+    />
+  );
+}
+
+/** The addresses, one of them primary. */
+export function PersonAddressCards({ disabled = false, wide = false }: PersonListProps) {
+  const t = useT();
+
+  return (
+    <RepeatableCards<PersonFormValues, 'addresses'>
+      name="addresses"
+      newItem={() => emptyAddressFormValues()}
+      titleOf={(item) => item.label}
+      disabled={disabled}
+      {...(wide ? { itemIcon: <IconTile icon={MapPin} />, itemClassName: SECTION_CARD } : {})}
+      testIdPrefix="person-form-addresses"
+      labels={{
+        item: (position) => t('common.address.list.item', { position }),
+        add: t('common.address.list.add'),
+        remove: t('common.address.list.remove'),
+        primary: t('common.address.list.primary'),
+        makePrimary: t('common.address.list.makePrimary'),
+        empty: t('common.address.list.empty'),
+      }}
+      renderItem={(prefix, index) => (
+        <AddressFields<PersonFormValues>
+          prefix={prefix}
+          disabled={disabled}
+          withDetails
+          withServiceHours={wide}
+          wide={wide}
+          testIdPrefix={`person-form-address-${index}`}
+        />
+      )}
+    />
+  );
+}
+
+export function PersonFormFields({ disabled = false }: PersonFormFieldsProps) {
   const t = useT();
   const form = useFormContext<PersonFormValues>();
-  const shows = (section: PersonSection) => sections.includes(section);
 
   return (
     <div className="divide-y divide-border">
-      {shows('identification') ? (
-        <SectionBlock>
-          <FormSection
-            id="person-section-identification"
-            data-testid="person-form-section-identification"
-            title={t('erp.people.form.sections.identification.title')}
-            description={t(
-              variant === 'customer'
-                ? 'fsm.customers.form.identificationBody'
-                : 'erp.people.form.sections.identification.body',
-            )}
-          >
-            <FieldGrid>
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2" required>
-                    <FormLabel
-                      help={t('erp.people.form.fields.nameHelp')}
-                      data-testid="person-form-label-name"
-                    >
-                      {t('erp.people.form.fields.name')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        disabled={disabled}
-                        autoComplete="organization"
-                        placeholder={t('erp.people.form.fields.namePlaceholder')}
-                        data-testid="person-form-input-name"
-                      />
-                    </FormControl>
-                    <FormMessage data-testid="person-form-error-name" />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="tradeName"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormLabel help={t('erp.people.form.fields.tradeNameHelp')}>
-                      {t('erp.people.form.fields.tradeName')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        disabled={disabled}
-                        autoComplete="off"
-                        data-testid="person-form-input-trade-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {variant === 'erp' ? <TypesField disabled={disabled} /> : null}
-              <DocumentFields disabled={disabled} optional={variant === 'customer'} />
-
-              <FormField
-                control={form.control}
-                name="active"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <label className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-foreground">
-                      <Checkbox
-                        checked={field.value}
-                        disabled={disabled}
-                        data-testid="person-form-checkbox-active"
-                        onCheckedChange={(checked) => field.onChange(checked === true)}
-                      />
-                      {t('erp.people.form.fields.active')}
-                    </label>
-                  </FormItem>
-                )}
-              />
-            </FieldGrid>
-          </FormSection>
-        </SectionBlock>
-      ) : null}
-
-      {shows('contact') ? (
-        <SectionBlock>
-          <FormSection
-            id="person-section-contact"
-            data-testid="person-form-section-contact"
-            title={t('erp.people.form.sections.contact.title')}
-            description={t('erp.people.form.sections.contact.body')}
-            optionalLabel={t('erp.people.form.optional')}
-          >
-            <FieldGrid>
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel data-testid="person-form-label-email">
-                      {t('erp.people.form.fields.email')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="email"
-                        disabled={disabled}
-                        autoComplete="email"
-                        inputMode="email"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder="contact@example.com"
-                        data-testid="person-form-input-email"
-                      />
-                    </FormControl>
-                    <FormMessage data-testid="person-form-error-email" />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel data-testid="person-form-label-phone">
-                      {t('erp.people.form.fields.phone')}
-                    </FormLabel>
-                    <FormControl>
-                      <MaskedInput
-                        {...field}
-                        mask={maskPhone}
-                        type="tel"
-                        disabled={disabled}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        className="tabular"
-                        placeholder="(11) 3456-7890"
-                        data-testid="person-form-input-phone"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="mobile"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('erp.people.form.fields.mobile')}</FormLabel>
-                    <FormControl>
-                      <MaskedInput
-                        {...field}
-                        mask={maskPhone}
-                        type="tel"
-                        disabled={disabled}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        className="tabular"
-                        placeholder="(11) 98765-4321"
-                        data-testid="person-form-input-mobile"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              {/* A customer of the FSM is served, not born: no birth date there. */}
-              {variant === 'erp' ? (
-                <FormField
-                  control={form.control}
-                  name="birthdate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel data-testid="person-form-label-birthdate">
-                        {t('erp.people.form.fields.birthdate')}
-                      </FormLabel>
-                      <FormControl>
-                        <DatePicker
-                          value={field.value}
-                          onChange={field.onChange}
-                          disabled={disabled}
-                          placeholder={t('erp.people.form.fields.pickDate')}
-                          data-testid="person-form-input-birthdate"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              ) : null}
-            </FieldGrid>
-          </FormSection>
-        </SectionBlock>
-      ) : null}
-
-      {shows('contacts') ? (
-        <SectionBlock>
-          <FormSection
-            id="person-section-contacts"
-            data-testid="person-form-section-contacts"
-            title={t('erp.people.form.sections.contacts.title')}
-            description={t('erp.people.form.sections.contacts.body')}
-            optionalLabel={t('erp.people.form.optional')}
-          >
-            <RepeatableCards<PersonFormValues, 'contacts'>
-              name="contacts"
-              newItem={() => emptyContactFormValues()}
-              titleOf={(item) => item.name}
-              disabled={disabled}
-              testIdPrefix="person-form-contacts"
-              labels={{
-                item: (position) => t('common.contact.list.item', { position }),
-                add: t('common.contact.list.add'),
-                remove: t('common.contact.list.remove'),
-                primary: t('common.contact.list.primary'),
-                makePrimary: t('common.contact.list.makePrimary'),
-                empty: t('common.contact.list.empty'),
-              }}
-              renderItem={(prefix) => <ContactItemFields prefix={prefix} disabled={disabled} />}
-            />
-          </FormSection>
-        </SectionBlock>
-      ) : null}
-
-      {shows('addresses') ? (
-        <SectionBlock>
-          <FormSection
-            id="person-section-address"
-            data-testid="person-form-section-address"
-            title={t('erp.people.form.sections.address.title')}
-            description={t('erp.people.form.sections.address.body')}
-            optionalLabel={t('erp.people.form.optional')}
-          >
-            <RepeatableCards<PersonFormValues, 'addresses'>
-              name="addresses"
-              newItem={() => emptyAddressFormValues()}
-              titleOf={(item) => item.label}
-              disabled={disabled}
-              testIdPrefix="person-form-addresses"
-              labels={{
-                item: (position) => t('common.address.list.item', { position }),
-                add: t('common.address.list.add'),
-                remove: t('common.address.list.remove'),
-                primary: t('common.address.list.primary'),
-                makePrimary: t('common.address.list.makePrimary'),
-                empty: t('common.address.list.empty'),
-              }}
-              renderItem={(prefix, index) => (
-                <AddressFields<PersonFormValues>
-                  prefix={prefix}
-                  disabled={disabled}
-                  withDetails
-                  withServiceHours={variant === 'customer'}
-                  testIdPrefix={`person-form-address-${index}`}
-                />
+      <SectionBlock>
+        <FormSection
+          id="person-section-identification"
+          data-testid="person-form-section-identification"
+          title={t('erp.people.form.sections.identification.title')}
+          description={t('erp.people.form.sections.identification.body')}
+        >
+          <FieldGrid>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2" required>
+                  <FormLabel
+                    help={t('erp.people.form.fields.nameHelp')}
+                    data-testid="person-form-label-name"
+                  >
+                    {t('erp.people.form.fields.name')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      disabled={disabled}
+                      autoComplete="organization"
+                      placeholder={t('erp.people.form.fields.namePlaceholder')}
+                      data-testid="person-form-input-name"
+                    />
+                  </FormControl>
+                  <FormMessage data-testid="person-form-error-name" />
+                </FormItem>
               )}
             />
-          </FormSection>
-        </SectionBlock>
-      ) : null}
 
-      {shows('notes') ? (
-        <SectionBlock>
-          <FormSection
-            id="person-section-notes"
-            data-testid="person-form-section-notes"
-            title={t('erp.people.form.sections.notes.title')}
-            description={t('erp.people.form.sections.notes.body')}
-            optionalLabel={t('erp.people.form.optional')}
-          >
-            <FieldGrid>
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormLabel data-testid="person-form-label-notes">
-                      {t('erp.people.form.fields.notes')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={3}
-                        disabled={disabled}
-                        placeholder={t('erp.people.form.fields.notesPlaceholder')}
-                        data-testid="person-form-input-notes"
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </FieldGrid>
-          </FormSection>
-        </SectionBlock>
-      ) : null}
+            <FormField
+              control={form.control}
+              name="tradeName"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <FormLabel help={t('erp.people.form.fields.tradeNameHelp')}>
+                    {t('erp.people.form.fields.tradeName')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      disabled={disabled}
+                      autoComplete="off"
+                      data-testid="person-form-input-trade-name"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <TypesField disabled={disabled} />
+            <DocumentFields disabled={disabled} />
+
+            <FormField
+              control={form.control}
+              name="active"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <label className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-foreground">
+                    <Checkbox
+                      checked={field.value}
+                      disabled={disabled}
+                      data-testid="person-form-checkbox-active"
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                    />
+                    {t('erp.people.form.fields.active')}
+                  </label>
+                </FormItem>
+              )}
+            />
+          </FieldGrid>
+        </FormSection>
+      </SectionBlock>
+
+      <SectionBlock>
+        <FormSection
+          id="person-section-contact"
+          data-testid="person-form-section-contact"
+          title={t('erp.people.form.sections.contact.title')}
+          description={t('erp.people.form.sections.contact.body')}
+          optionalLabel={t('erp.people.form.optional')}
+        >
+          <FieldGrid>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel data-testid="person-form-label-email">
+                    {t('erp.people.form.fields.email')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="email"
+                      disabled={disabled}
+                      autoComplete="email"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="contact@example.com"
+                      data-testid="person-form-input-email"
+                    />
+                  </FormControl>
+                  <FormMessage data-testid="person-form-error-email" />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel data-testid="person-form-label-phone">
+                    {t('erp.people.form.fields.phone')}
+                  </FormLabel>
+                  <FormControl>
+                    <MaskedInput
+                      {...field}
+                      mask={maskPhone}
+                      type="tel"
+                      disabled={disabled}
+                      autoComplete="tel"
+                      inputMode="tel"
+                      className="tabular"
+                      placeholder="(11) 3456-7890"
+                      data-testid="person-form-input-phone"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="mobile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('erp.people.form.fields.mobile')}</FormLabel>
+                  <FormControl>
+                    <MaskedInput
+                      {...field}
+                      mask={maskPhone}
+                      type="tel"
+                      disabled={disabled}
+                      autoComplete="tel"
+                      inputMode="tel"
+                      className="tabular"
+                      placeholder="(11) 98765-4321"
+                      data-testid="person-form-input-mobile"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="birthdate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel data-testid="person-form-label-birthdate">
+                    {t('erp.people.form.fields.birthdate')}
+                  </FormLabel>
+                  <FormControl>
+                    <DatePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={disabled}
+                      placeholder={t('erp.people.form.fields.pickDate')}
+                      data-testid="person-form-input-birthdate"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </FieldGrid>
+        </FormSection>
+      </SectionBlock>
+
+      <SectionBlock>
+        <FormSection
+          id="person-section-contacts"
+          data-testid="person-form-section-contacts"
+          title={t('erp.people.form.sections.contacts.title')}
+          description={t('erp.people.form.sections.contacts.body')}
+          optionalLabel={t('erp.people.form.optional')}
+        >
+          <PersonContactCards disabled={disabled} />
+        </FormSection>
+      </SectionBlock>
+
+      <SectionBlock>
+        <FormSection
+          id="person-section-address"
+          data-testid="person-form-section-address"
+          title={t('erp.people.form.sections.address.title')}
+          description={t('erp.people.form.sections.address.body')}
+          optionalLabel={t('erp.people.form.optional')}
+        >
+          <PersonAddressCards disabled={disabled} />
+        </FormSection>
+      </SectionBlock>
+
+      <SectionBlock>
+        <FormSection
+          id="person-section-notes"
+          data-testid="person-form-section-notes"
+          title={t('erp.people.form.sections.notes.title')}
+          description={t('erp.people.form.sections.notes.body')}
+          optionalLabel={t('erp.people.form.optional')}
+        >
+          <FieldGrid>
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <FormLabel data-testid="person-form-label-notes">
+                    {t('erp.people.form.fields.notes')}
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      rows={3}
+                      disabled={disabled}
+                      placeholder={t('erp.people.form.fields.notesPlaceholder')}
+                      data-testid="person-form-input-notes"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </FieldGrid>
+        </FormSection>
+      </SectionBlock>
     </div>
   );
 }

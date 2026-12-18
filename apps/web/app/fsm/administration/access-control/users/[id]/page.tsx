@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import { UserRecord } from '@/components/access-control/user-record';
 import { NoPermission } from '@/components/platform/no-permission';
-import { ROUTES } from '@/lib/navigation/routes';
 import { can } from '@/lib/permissions';
+import { FsmUserRecord } from '../_components/user-record';
 import { getFsmAccount } from '../_data-access/user-access';
 
 interface UserPageProps {
@@ -25,5 +24,5 @@ export default async function FsmUserPage({ params }: UserPageProps) {
 
   const account = await getFsmAccount(Number.parseInt((await params).id, 10));
 
-  return <UserRecord product="FSM" account={account} basePath={ROUTES.fsm.users.list} />;
+  return <FsmUserRecord account={account} />;
 }

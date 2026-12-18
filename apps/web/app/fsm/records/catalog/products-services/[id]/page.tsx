@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
-import { CatalogItemForm } from '../_components/catalog-item-form';
+import { CatalogItemRecord } from '../_components/catalog-item-record';
 import { catalogItemAccess } from '../_data-access/catalog-item-access';
 
 interface CatalogItemPageProps {
@@ -26,5 +26,5 @@ export default async function CatalogItemPage({ params }: CatalogItemPageProps) 
     can('FSM', 'catalog-item:edit'),
   ]);
 
-  return <CatalogItemForm mode="view" item={item} canEdit={canEdit} />;
+  return <CatalogItemRecord item={item} canEdit={canEdit} />;
 }

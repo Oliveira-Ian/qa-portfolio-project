@@ -1,8 +1,10 @@
 # Oliveira FSM — Design System V2 · handoff for Claude Code
 
-Status: **approved 2026-11-15 — reference for implementing the Oliveira FSM frontend.**
-Source of truth: the canvas "Oliveira — Design System", rows titled *Oliveira FSM · Design System v2*
-(boards **F01, FSM-00 … FSM-10, M06–M08**). This file and its siblings
+Status: **approved 2026-11-15, implemented; records standard consolidated 2026-12-18.** It describes
+what is in the code: where a board and a screen still differ, this file and the screen win.
+Source of truth: the canvas "Oliveira — Design System", page **1 · Oliveira FSM**
+(boards **FSM-00 … FSM-13, M06–M08**), plus **F01** on the page *Foundation*. The canvas has one page
+per subject (FSM, Foundation, Platform, ERP, Archive); nothing on *Archive* is current. This file and its siblings
 (`oliveira-fsm-tokens.css`, `oliveira-fsm-components.css`) live in the canvas under
 `project/handoff/fsm/` and are mirrored in the repository under `docs/design/fsm/`.
 
@@ -20,7 +22,7 @@ Source of truth: the canvas "Oliveira — Design System", rows titled *Oliveira 
 | Building or changing anything under `/fsm`? | **FSM DS V2 (this file) wins** over Foundation V1 for every visual and UX decision inside the FSM content area. |
 | Building or changing the Platform (`/home`, `/company…`, auth) or the ERP (`/erp…`)? | **Foundation DS V1** (`../HANDOFF.md`, `../oliveira-tokens.css`, `../oliveira-components.css`). V2 does not apply. |
 | The global bar, account menu, product switcher, global search, Toast, Alert? | **Foundation V1**, identical in every product. V2 does not restyle them. |
-| A V1 board shows something FSM-specific (S17 "Coming soon", "Primary · FSM" in 04 Components, the FSM column in 04b § 12, the FSM accent tints in 03 Tokens)? | **Superseded** by V2. Those V1 boards are kept unchanged as the record of V1. |
+| A Foundation board mentions the FSM? | It only carries the FSM's lockup and accent, and points here. The old placeholder S17 ("Coming soon") is on the page *Archive* and describes nothing current. |
 | A board and a business rule / ADR / schema disagree? | The rule wins. |
 | A board shows `[Example]` text or a **New** badge? | `[Example]` = illustrative content for a field that has no demo data yet. **New** = a field or rule that does not exist in the database yet (§ 9). |
 
@@ -43,14 +45,14 @@ Source of truth: the canvas "Oliveira — Design System", rows titled *Oliveira 
 | Primary / confirm button | accent fill | `create` outline green (decision 2026-11-15) | **mint confirm** `#44C38A` + dark text |
 | Create / edit / delete | green / amber / red outline (V1 2026-11-15) | same | same meaning, FSM tints (§ 5.1) |
 | Status | mono uppercase badge, 5 tones | same | **pill with dot**, one hue per work-order status |
-| Forms | single page, sections stacked, "never steps" | same | records: **equal-width tabs**; work order create **and** edit: **4 steps** |
-| Read-only (view) | disabled-looking input (V1 code) | same | **value on a hairline**, full-contrast text, "—" when empty |
+| Forms | single page, sections stacked, "never steps" | same | records: **edit header + section cards + sticky save bar** (§ 6), tabs only where there is related data; work order create **and** edit: **4 steps** |
+| Read-only (view) | disabled-looking input (V1 code) | same | a screen of its own: **value on a hairline**, full-contrast text, "—" when empty, **no form control at all** |
 | Toast, Alert, Tooltip, Dialog | V1 | V1 | V1 (Dialog content follows V2 type and buttons) |
 | i18n, accessibility rules | V1 board 05 / § 8 | same | same rules + FSM glossary (§ 10) |
 
 **Implementation consequence:** the FSM gets its identity from tokens scoped to
 `[data-product="fsm"]` (`oliveira-fsm-tokens.css`) plus FSM-only components in `components/fsm/`.
-Shared components (`Button`, `EntityList`, `RecordForm`, `Tabs`, inputs) may gain **new opt-in
+Shared components (`Button`, `EntityList`, `Tabs`, `AddressFields`, inputs) may gain **new opt-in
 variants or props**; their **defaults stay as they are** so the Platform and the ERP render exactly
 as before. Any change to a shared default is a regression for the Platform/ERP.
 
@@ -76,26 +78,30 @@ Desktop boards are 1440 wide, phones 390. Heights follow the content. Routes are
 | FSM-06b | New work order — step 2 · Service | `…/work-orders/new` (step 2) | Type, priority segmented, title, description, customer reference, type suggestions |
 | FSM-06c | New work order — step 3 · Schedule | `…/work-orders/new` (step 3) | Technician cards with load, branch, date, duration, due (SLA) |
 | FSM-06d | New work order — step 4 · Review | `…/work-orders/new` (step 4) | Review per step with Change links, Create work order, after-create choice |
-| FSM-06e | Edit work order — same steps | `…/work-orders/[id]/edit` | Same steps; all reachable; one Save; customer locked after Scheduled |
+| FSM-06e | Edit work order — same steps | `…/work-orders/[id]/edit` | Same steps; all reachable; header in a card with Cancel and Save; one Save; customer locked after Scheduled |
 | FSM-07a | Customer — Overview | `ROUTES.fsm.customers` — `/fsm/records/customers/customers/[id]` | Record header + facts + 6 equal-width tabs; overview cards |
 | FSM-07b | Customer — Details | `…/customers/[id]` (Details tab) | Read-only sections |
 | FSM-07c | Customer — Sites | (Sites tab) | Site cards with maps link, service hours, equipment and WOs at the site |
 | FSM-07d | Customer — Contacts | (Contacts tab) | Contact cards |
 | FSM-07e | Customer — Equipment | (Equipment tab) | Table with criticality, last service, next preventive |
 | FSM-07f | Customer — Work orders | (Work orders tab) | Status chips + table |
-| FSM-08a | Customer edit — Details | `…/customers/[id]/edit`, `…/customers/new` | Edit header, 3 editable tabs (+2 disabled), sticky save bar |
+| FSM-08a | Customer edit — Details | `…/customers/[id]/edit`, `…/customers/new` | **Reference of every record form**: edit header, 3 editable tabs (+2 disabled), section cards, sticky save bar, full width |
 | FSM-08b | Customer edit — Sites | (Sites tab) | Repeatable site cards, primary, removal guard |
 | FSM-08c | Customer edit — Contacts | (Contacts tab) | Repeatable contact cards, error state |
 | FSM-09a | Equipment — Overview | `ROUTES.fsm.equipment` — `/fsm/records/customers/equipment/[id]` | Record header + facts, preventive panel, recent service |
 | FSM-09b | Equipment — Details | (Details tab) | Read-only sections incl. maintenance |
 | FSM-09c | Equipment — Service history | (Service history tab) | Stats + filtered table |
-| FSM-10 | Work order type — narrow form | `ROUTES.fsm.workOrderTypes` — `/fsm/settings/work-orders/work-order-types/[id]/edit` | Narrow (680 px) form, defaults, rules |
+| FSM-10 | Work order type — edit | `ROUTES.fsm.workOrderTypes` — `/fsm/settings/work-orders/work-order-types/[id]/edit` | Type and defaults side by side, rules as switch cards, full width |
+| FSM-11a, b | Product or service — view and edit | `ROUTES.fsm.catalogItems` — `/fsm/records/catalog/products-services/[id]`, `…/edit` | Single-page record: facts, sections; kind as choice cards |
+| FSM-12a, b | Checklist — view and edit | `ROUTES.fsm.checklists` — `/fsm/settings/work-orders/checklists/[id]`, `…/edit` | Items as a compact list; in the form each item is one line that opens |
+| FSM-13a, b | Branch — view and edit | `ROUTES.fsm.branches` — `/fsm/settings/company/branches/[id]`, `…/edit` | Identification, contact, address |
 | M06 | FSM — My work (phone) | `ROUTES.fsm.myWorkOrders` — `/fsm/operations/work-orders/my-work-orders` | Today / Upcoming / Done, "Now" card, next cards |
 | M07 | FSM — Work order (phone) | `…/work-orders/[id]` | Phone record: actions, instructions, call/directions, tabs |
 | M08 | FSM — Menu drawer (phone) | shell | Drawer with group cards |
 
 Every href comes from `apps/web/lib/navigation/routes.ts#ROUTES` (`…` = the same base path); the table records today's paths, nothing is renamed. The `?tab=` and step states are new query state, not new routes.
-Customer, equipment and work-order **create** reuse the edit boards (FSM-08, FSM-06a–d).
+**Create** reuses the edit board of its record (FSM-08, FSM-06a–d, FSM-10 … FSM-13). Equipment edit, work
+order type view and the access profile and user screens have no board: they are the same pieces (§ 5.12).
 
 ---
 
@@ -177,7 +183,8 @@ Reserve +35% for pt-BR in every label that must fit (tabs, buttons, column heads
 
 `oliveira-fsm-components.css` is the exact CSS of the boards, de-duplicated. Build each piece with the
 project stack (Tailwind + shadcn/Radix + RHF/zod); states drawn statically on the boards (`.is-hover`,
-`.is-focus`) are real `:hover`, `:focus-visible` and `aria-*` states in code.
+`.is-focus`) are real `:hover`, `:focus-visible` and `aria-*` states in code. § 5.12 lists the file of each
+piece; build a new screen from those, not from the CSS.
 
 ### 5.1 Buttons (FSM-02)
 
@@ -206,11 +213,20 @@ Work-order header order (left → right): Edit · Cancel order │ Put on hold/R
   first"). "Optional" is written on the **section**, not on each field.
 - **View (read-only)**: the **same grid**, each value 14.5/500 on a 1 px hairline, no box, no
   placeholder, no chevron, **"—" in ink 4 when empty**; long text wraps. Fields that do not apply are
-  hidden (no birth date for a CNPJ).
-- **Grid**: 12 columns, gap 18 × 20; spans per field are on the boards (c3, c4, c6, c8, c12). One column
-  below 768.
+  hidden (no birth date for a CNPJ). A view never renders an input, not even a disabled one: yes/no is a
+  pill or a mark, a rule is a card with its state, a permission is a check or an ×.
+- **Grid**: 12 columns, gap 18 × 20, in view and form alike, with **the same spans in both**. The section
+  takes the full width; a field takes the span its content needs (name 8, document 3, phone 3, status 2),
+  so nothing stretches to 1,450 px. One column below 768.
+- **Active** is a switch with the word beside it (`ActiveField`), in every record.
 - **Textarea**: grows with text, counter where the schema has a limit (`0 / 2,000`).
-- **Segmented choice inside a form** (priority): equal-width segments, arrow icon + word.
+- **Segmented choice inside a form** (priority): equal-width segments, arrow icon + word (`Segmented`).
+- **Choice cards** (product or service): two cards with icon, title and one line; the selected one has the
+  accent border and tint (`ChoiceCards`). For two or three options that change the form.
+- **Rule cards** (work order type): title, one line and a switch; the whole card is the target
+  (`RuleField`); the view shows the same card with Yes or No (`RuleState`).
+- **List of items inside a form** (checklist): one line per item — number, text, answer, pills, move,
+  duplicate, remove — and one open at a time; an error opens its item and focuses the field.
 - **Technician picker** (FSM-06c): radio cards with avatar, availability on the chosen day and
   unfinished count; only members whose FSM profile has `work-order:execute`; picking needs `assign`.
 
@@ -218,7 +234,7 @@ Work-order header order (left → right): Edit · Cancel order │ Put on hold/R
 
 | Kind | Where | Spec |
 |---|---|---|
-| **Record tabs** (equal width) | Work order (Overview · Execution · History), Customer (6), Customer edit (5, two disabled), Equipment (3) | `data-fill`: tabs share 100% of the card width, 46 px, icon + label + count; sit on the record card's bottom edge. Selected: ink 1 + 600 + 2 px accent bar + accent icon; hover: surface tint; focus: inset 2 px accent ring; disabled: greyed, `aria-disabled`, still visible; tab with errors: red count. Below 1024 they stop filling and scroll horizontally (never wrap). |
+| **Record tabs** (equal width) | Work order (Overview · Execution · History), Customer (6), Customer edit (5, two disabled), Equipment (3) | `data-fill`: tabs share 100% of the card width, 46 px, icon + label + count; sit on the record card's bottom edge. Selected: ink 1 + 600 + 2 px accent bar + accent icon; hover: surface tint; focus: inset 2 px accent ring; disabled: greyed, `aria-disabled`, still visible; tab with errors: red count. Below 1280 they stop filling and scroll horizontally (never wrap). |
 | **Page tabs** | list views | same look, content width |
 | **Section tabs** (reusable) | documented in FSM-02 for long records split by subject | equal-width tabs across a card. **Not used by work orders**, which keep the stepper for create and edit. |
 
@@ -273,7 +289,9 @@ RHF validates every tab; submit opens the first tab with an error.
 
 - **Record header card**: icon tile (48) or initials tile, overline (kind · code · branch), record title,
   pills (status, priority/criticality, due signal), actions right; **facts strip** below
-  (4–5 facts: label + value + one quiet line); record tabs on the bottom edge.
+  (3–5 facts: label + value + one quiet line; they wrap to 3 and 2 per row on narrower screens); record
+  tabs on the bottom edge. Every record has this header, with or without tabs. "See work orders" opens
+  the list filtered by that type or branch, when the member may see it.
 - **Lifecycle progress** (work order): 4 segments (Opened · Scheduled · In progress · Completed) with
   who/when; current = partial accent bar. On hold / Cancelled show as the status pill, not as a segment.
 - **Side panel** (340 px, sticky): Assignment (technician, window, estimated duration, due + % of time
@@ -317,6 +335,20 @@ jump on load). Rail 64 px: module icons, current one tinted; hover/focus/Enter o
 the routines (arrow keys, Esc closes). Below 1024: the drawer (M08) with the same cards.
 **Scope: every product** (D1, decided 2026-11-15) — the structure is shared; each product keeps its module names, icons and accent-300. It is a Foundation shell change, documented in `docs/design/layouts/dashboard.md` and the canvas HANDOFF § 5.
 
+### 5.12 Where each piece is (`apps/web`)
+
+| Piece | File |
+|---|---|
+| Record header, facts strip, record tabs, section card, read-only field, callout, hint | `components/fsm/record-layout.tsx` |
+| **Form page**: edit header, optional tabs with error counts, sections, sticky save bar | `components/fsm/record-editor.tsx` (`RecordEditor`) |
+| Fields on the 12-column grid: text, textarea, select, active, and the shell for any other control | `components/fsm/form-fields.tsx` |
+| Segmented choice, choice cards, rule card and its read-only state | `components/fsm/option-card.tsx` |
+| Edit and See work orders buttons of a record | `components/fsm/record-actions.tsx` |
+| Loading state of a record | `components/fsm/record-loading.tsx` (`FsmRecordLoading`) |
+| Pills (status, active, criticality), priority, overdue | `components/fsm/status-pill.tsx`, `components/fsm/work-order-badges.tsx` |
+| Repeated cards (sites, contacts), address | `components/forms/repeatable-cards.tsx`, `components/forms/address-fields.tsx` (`wide` in the FSM) |
+| Permission matrix (form and marks) | `components/profiles/profile-form-fields.tsx` (`PermissionMatrix`) |
+
 ---
 
 ## 6. Layouts
@@ -324,9 +356,9 @@ the routines (arrow keys, Esc closes). Below 1024: the drawer (M08) with the sam
 | Pattern | Spec |
 |---|---|
 | Page | padding 24 / 32 / 32, gap 20, ground `#F2F4F7`; breadcrumbs → title row (title + meta left, actions right) → content |
-| Record view | header card (with facts + equal-width tabs) → tab content: main column + 340 px aside (work order) or full-width stack ≤ 1128 px (customer, equipment) |
-| Record edit / create | edit header (initials tile, "Editing …", record title 20/26, "Unsaved changes" pill) + equal-width tabs → section cards (title + "i" + Optional) → sticky save bar. Create uses the same tabs; read-only tabs (Equipment, Work orders) are disabled while editing and absent while creating |
-| Narrow form | records with few fields (work-order type, catalog item, branch): one 680 px column, same sections |
+| Record view | header card (with facts, and tabs where there is related data) → tab content or sections: main column + 340 px aside (work order), or section cards over the **full content width** (max 1,600 px, the page's own limit) |
+| Record edit / create | edit header (icon or initials tile, "Editing …" or "New record", title 20/26, "Unsaved changes" pill) → section cards (icon, title, one line, Optional), **the same ones and in the same order as the view** → sticky save bar (message, Cancel, Save). Full content width. Customer adds its tabs: read-only ones (Equipment, Work orders) are disabled while editing and absent while creating |
+| Few fields (work order type, checklist, branch, catalog item, access profile, user) | the same record layout on **one page, without tabs**; short sections may sit side by side (6 + 6). No narrow column: the earlier 680 px and 1,128 px limits came from the 1,440 px boards and are withdrawn |
 | Work-order create / edit | step cards → step card (title, description, `* required`, 12-col grid, footer) + summary aside 340 |
 | List | title row + header actions → views (segmented) → toolbar (search, Filters with count, filter chips) → table → pagination |
 | Dashboard | title + range segmented + branch filter + New work order → 4 KPI tiles → charts row → dispatch (full) → needs attention (full) → team load + by priority |
@@ -375,7 +407,8 @@ in the browser at 1366, 1280, 1024 and 768 during implementation):
 
 ## 9. Data shown on the boards that needs new fields
 
-Marked **New** on the boards. All nullable columns on existing tables (no new tables); RLS already
+Marked **New** on the boards when they were drawn; **all of them exist since 2026-11-15**, so no screen shows
+a "New" badge. All nullable columns on existing tables (no new tables); RLS already
 covers them; FKs are composite `(companyId, x)`.
 
 | Entity | Field | Shown on |
@@ -396,7 +429,8 @@ covers them; FKs are composite `(companyId, x)`.
 Derived, not stored: last/next preventive, "% of the time used", technician availability and load,
 dispatch blocks, "Contact on site for N work orders".
 
-Out of scope (V2 spec later): checklists, photos, signature, PDF report, recurrence/PMOC, dispatch
+Since then checklists, photos, the signature and the PDF report are part of V1
+(`docs/especificacoes/fsm-v1.md`). Out of scope (`docs/especificacoes/fsm-v2.md`): recurrence/PMOC, dispatch
 board with drag and drop, maps/GPS, offline app, notifications by e-mail.
 
 ---
@@ -436,7 +470,10 @@ cannot fit, the tabs switch to scroll, never to truncation.
 |---|---|---|
 | D1 | **F01 sidebar scope.** | **Decided 2026-11-15: F01 is the navigation standard of every Oliveira product** (Platform, ERP, FSM), each with its own module names, icons and accent. Updated in the Foundation docs directly — not a new version. |
 | D2 | Steps for **editing** a work order replace the V1 rule "single form, never steps" — for the FSM work order only. | Approved in round 3; recorded in `docs/design/components/forms.md`. |
-| D3 | Widths 1024/768 are specified in § 6, not drawn. | Verified at 1024: record tabs fill the width from 1280 and scroll below it; header actions wrap under the title. |
+| D3 | Widths 1366/1024/768 are specified in § 6, not drawn. | Verified 2026-12-18 on every record screen (view, edit, create) at 1920, 1366, 1024, 768 and 390: full content width, no sideways scroll. |
+| D5 | **Width and view/edit separation.** | Decided 2026-12-18: every record uses the full content area and views hold no form control. `RecordForm`, the CSS that disguised disabled fields and the fixed limits (680, 760, 920, 1,128 px) are gone. |
+| D6 | **Error messages** stay as red border + toast, never a line under the field. | Decided 2026-12-18. |
+| D7 | Access profiles and Users have the FSM look **only inside the FSM**; the ERP keeps V1. | Decided 2026-12-18. |
 | D4 | **Phones (390 px, M06–M08) are out of scope for the web app** (decided 2026-11-15): the web targets desktop and tablet; a dedicated mobile app is a future decision. The phone boards stay as reference for it. | Do not build phone layouts; do not break what exists below 768. |
 | — | Dark theme, page transitions, a pseudo-locale, high-contrast mode | Not designed (as V1). |
 | — | Boards are rendered with the canvas runtime and fallback fonts in captures | They are references, not production code. |
@@ -450,7 +487,7 @@ cannot fit, the tabs switch to scroll, never to truncation.
 | `HANDOFF-FSM.md` | this spec |
 | `oliveira-fsm-tokens.css` | FSM tokens: V1 semantics redefined under `[data-product="fsm"]` + `--fsm-*` |
 | `oliveira-fsm-components.css` | exact, de-duplicated board CSS (hex values — map to tokens) |
-| canvas `project/Fsm*.dc.html` | the 30 FSM boards (F01, FSM-00 … FSM-10, M06–M08) |
+| canvas `project/Fsm*.dc.html` | the 36 FSM boards (F01, FSM-00 … FSM-13, M06–M08); `FsmPlaceholder` is the archived S17 |
 | repo `docs/oliveira-fsm-design-handoff.zip` | snapshot: these files + board sources + PNG captures |
 
 Foundation V1 files (`../HANDOFF.md`, `../oliveira-tokens.css`, `../oliveira-components.css`,

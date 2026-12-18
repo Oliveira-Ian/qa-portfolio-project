@@ -301,7 +301,7 @@ function EquipmentOverview({
             {tile(
               t('fsmUi.equipment.preventive.next'),
               equipment.nextPreventiveDate
-                ? formatShortDate(day(equipment.nextPreventiveDate), locale)
+                ? formatDateMedium(equipment.nextPreventiveDate, locale)
                 : '—',
               nextDays === null ? undefined : (
                 <span className={cn(nextDays < 0 && 'font-semibold text-fsm-overdue')}>
@@ -451,7 +451,7 @@ function EquipmentDetails({ equipment }: { equipment: EquipmentDto }) {
   const locale = useLocale();
 
   return (
-    <div className="flex max-w-[1128px] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <SectionCard
         icon={MapPin}
         title={t('fsmUi.equipment.details.customerSite')}
@@ -552,6 +552,7 @@ function EquipmentDetails({ equipment }: { equipment: EquipmentDto }) {
         icon={Cog}
         title={t('fsmUi.equipment.details.maintenance')}
         description={t('fsmUi.equipment.details.maintenanceBody')}
+        badge={<OptionalBadge label={t('fsmUi.common.optional')} />}
       >
         <ReadOnlyField
           label={t('fsmUi.equipment.details.criticality')}
@@ -577,7 +578,7 @@ function EquipmentDetails({ equipment }: { equipment: EquipmentDto }) {
           label={t('fsmUi.equipment.details.nextCalculated')}
           value={
             equipment.nextPreventiveDate
-              ? formatShortDate(day(equipment.nextPreventiveDate), locale)
+              ? formatDateMedium(equipment.nextPreventiveDate, locale)
               : null
           }
           span="col-span-12 md:col-span-4"

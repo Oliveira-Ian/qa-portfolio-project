@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
-import { ChecklistForm } from '../_components/checklist-form';
+import { ChecklistRecord } from '../_components/checklist-record';
 import { checklistAccess } from '../_data-access/checklist-access';
 
 interface ChecklistPageProps {
@@ -21,5 +21,5 @@ export default async function ChecklistPage({ params }: ChecklistPageProps) {
     return <NoPermission product="FSM" screen="nav.fsm.checklists" />;
   }
 
-  return <ChecklistForm mode="view" checklist={await checklistAccess.get((await params).id)} />;
+  return <ChecklistRecord checklist={await checklistAccess.get((await params).id)} />;
 }

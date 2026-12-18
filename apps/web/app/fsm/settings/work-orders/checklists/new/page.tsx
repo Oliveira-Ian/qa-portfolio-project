@@ -16,5 +16,5 @@ export default async function NewChecklistPage() {
     redirect(ROUTES.fsm.checklists.list);
   }
 
-  return <ChecklistForm mode="create" />;
+  return <ChecklistForm />;
 }

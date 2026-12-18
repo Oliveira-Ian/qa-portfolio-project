@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
-import { WorkOrderTypeForm } from '../_components/work-order-type-form';
-import { getTypeChecklists, workOrderTypeAccess } from '../_data-access/work-order-type-access';
+import { WorkOrderTypeRecord } from '../_components/work-order-type-record';
+import { workOrderTypeAccess } from '../_data-access/work-order-type-access';
 
 interface WorkOrderTypePageProps {
   params: Promise<{ id: string }>;
@@ -21,9 +21,10 @@ export default async function WorkOrderTypePage({ params }: WorkOrderTypePagePro
     return <NoPermission product="FSM" screen="nav.fsm.workOrderTypes" />;
   }
 
-  const type = await workOrderTypeAccess.get((await params).id);
+  const [type, canViewWorkOrders] = await Promise.all([
+    workOrderTypeAccess.get((await params).id),
+    can('FSM', 'work-order:view'),
+  ]);
 
-  return (
-    <WorkOrderTypeForm mode="view" type={type} checklists={await getTypeChecklists(type)} canEdit />
-  );
+  return <WorkOrderTypeRecord type={type} canViewWorkOrders={canViewWorkOrders} />;
 }

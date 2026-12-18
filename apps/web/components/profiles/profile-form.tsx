@@ -12,7 +12,6 @@ import {
   type ProfileWriteInput,
 } from '@oliveira/schemas';
 import { FormCard, FormCardActions, FormCardHeader } from '@/components/forms/form-card';
-import type { RecordFormMode } from '@/components/forms/record-form';
 import { useEntityForm } from '@/components/forms/use-entity-form';
 import { Button } from '@/components/ui/button';
 import type { ActionResult } from '@/lib/actions';
@@ -22,7 +21,7 @@ import { PROFILE_ROUTES } from './profile-list';
 
 interface ProfileFormProps {
   product: Product;
-  mode: RecordFormMode;
+  mode: 'create' | 'edit' | 'view';
   profile?: ProfileDto;
   permissions: PermissionDto[];
   /** Creates the profile, or updates it when an id is given — the product's own Server Action. */

@@ -43,9 +43,9 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $composeProject = (Split-Path $projectRoot -Leaf).ToLowerInvariant()
 $databasePort = 5432
 
-# Turbopack idles between several hundred MB and 1GB and grows with every page
-# it compiles; past this it is worth a restart. The API has no such excuse.
-$memWarningBytes = @{ 3000 = 2500MB; 3001 = 300MB }
+# Turbopack starts under 1GB and grows with every page (2.5GB after a few screens)
+# it compiles; past 3.5GB it is worth a restart. The API has no such excuse.
+$memWarningBytes = @{ 3000 = 3500MB; 3001 = 300MB }
 $roleOf = @{ 3000 = 'web'; 3001 = 'API' }
 $freeMemoryWarning = 0.1
 
