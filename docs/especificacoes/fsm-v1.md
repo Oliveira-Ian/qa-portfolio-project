@@ -110,3 +110,17 @@ per-company time zone.
 Tenant isolation: `tests/isolation/fsm-records.test.ts` and `work-orders.test.ts`. The screens were
 validated in the browser with Playwright scripts outside the repository (no E2E suite yet — the
 testing phase is separate, `docs/qa/testing-status.md`).
+
+The rules have unit tests (`tests/unit/fsm/`, `npm run test:unit`).
+
+## Status (2026-12-18)
+
+Everything in "The flow" and the redesign is built. What is left to close the V1 is not a feature:
+
+- the product owner's own pass over the screens, and the release (`develop` → `main`);
+- the public demo's host and its daily reset (`npm run db:reset:demo` exists, nothing schedules it);
+- the GitHub issues #57, #60 to #65 and #72 to #77, still open though delivered.
+
+Optional: the catalog, branch and access screens got the V2 tokens and view mode, not a redesign.
+
+The V2 has not started: no code and no specification. Its candidates are the list in "Out of the V1".

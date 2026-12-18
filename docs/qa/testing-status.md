@@ -7,7 +7,14 @@ build" below).
 
 ## Active
 
-- `tests/unit/*.test.ts` (Vitest) — pure logic, no auth/UI drift possible. Healthy.
+- `tests/unit/**/*.test.ts` (Vitest, `npm run test:unit`) — pure logic, no auth/UI drift possible. Healthy.
+- `tests/unit/fsm/` (Vitest, asked for by the product owner on 2026-12-18) — the regression suite of
+  Oliveira FSM's rules: the status machine, every write schema, São Paulo's time zone, who sees and
+  works on a work order, when it is overdue, the next preventive, formatting in both languages, record
+  → form conversions, and that refusals exist in Portuguese. `tests/unit/person-usage.test.ts`
+  covers what the ERP and the FSM each do with a shared person. No browser, server or database: screens,
+  routes and queries are **not** covered — that is the API/E2E phase below. A new FSM rule goes in a
+  `*.rules.ts` module or `packages/schemas`, where this suite can reach it.
 - `tests/api/auth.spec.ts` — the login half matches the current `/api/auth/*` contract (messages,
   status codes). The `POST /api/auth/register` describe is `fixme`: public sign-up is off by default
   (`PUBLIC_REGISTRATION_ENABLED`, decided 2026-11-10 — a company adds its own members), so the route
