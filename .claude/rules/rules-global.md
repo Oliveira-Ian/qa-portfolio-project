@@ -126,13 +126,18 @@ most common cause of the whole system feeling slow, independent of anything in t
 npm run dev:doctor
 ```
 
-Runs `scripts/dev-doctor.ps1` — reports which PID actually owns ports 3000/3001, its memory, and
-flags (a) unusually high memory (>300MB) on a listener, and (b) as `ORPHAN` any other node.exe
+Runs `scripts/dev-doctor.ps1` — answers "is there exactly one web, one API and one database?" and ends
+with a summary that says what to fix. It reports which PID actually owns ports 3000/3001, its memory,
+the running Docker containers and the machine's free memory, and flags (a) high memory on a listener
+(web above 2.5GB, API above 300MB), (b) as `DUPLICATE` a second server of this project on another port
+(`next dev` moves to 3002 by itself when 3000 is taken), (c) a second Postgres, another project's
+container holding port 5432, or the compose `api`/`web` running beside the dev servers — containers are
+only reported, never stopped — and (d) as `ORPHAN` any other node.exe
 process of a dev server — the npm wrapper (`npm-cli.js run dev -w apps/(web|api)`), the tsx watcher,
 the API server, `next dev` — that isn't part of either listening process's tree (walked through
 `cmd.exe` too, the way npm starts it on Windows), i.e. an orphaned duplicate from a server that was
 never cleanly stopped. Read-only by default; `npm run dev:doctor -- -StopOrphans` stops exactly what
-it flagged as orphaned, never a listener's tree. Orphans of this shape once left Windows unable to
+it flagged as orphaned or duplicate, never a listener's tree nor another project's server. Orphans of this shape once left Windows unable to
 start Turbopack's PostCSS worker (`0xc0000142`, every page a 500).
 
 **Run `npm run dev:doctor` after every code change to this project (not just proposing one), before
@@ -149,9 +154,7 @@ actually took (new PID, normal memory) rather than assuming it did.
 
 A `next dev` (Turbopack) process for `apps/web` running several hundred MB to ~1GB at idle, even
 seconds after a fresh start, is this project's normal baseline in this environment — not a leak from
-a code change. `dev:doctor`'s >300MB flag on a _freshly restarted_ listener is expected noise, not a
-signal something is wrong; it's there to catch a listener that keeps _climbing_ across a session, or
-a genuine duplicate process, not to flag Turbopack's own footprint.
+a code change. It climbs with every page it compiles; `dev:doctor` asks for a restart only when it passes 2.5GB.
 
 # Security and Authentication
 
