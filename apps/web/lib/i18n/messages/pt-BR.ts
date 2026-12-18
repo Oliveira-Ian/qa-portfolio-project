@@ -629,6 +629,9 @@ export const ptBR: Messages = {
       unitRequired: 'A unidade é obrigatória',
       invalidPrice: 'Preço inválido',
       invalidDate: 'Data inválida',
+      invalidDuration: 'Use um número inteiro de minutos, até uma semana (10.080)',
+      invalidInterval: 'Use um número inteiro de dias, até 3.650',
+      invalidTime: 'Use um número inteiro de horas, até 8.760',
       warrantyBeforeInstall: 'A garantia não pode terminar antes da instalação',
       workOrderTypeRequired: 'O tipo é obrigatório',
       titleRequired: 'O título é obrigatório',
@@ -703,6 +706,8 @@ export const ptBR: Messages = {
       workOrderFinal: 'Uma OS concluída ou cancelada não pode ser alterada',
       workOrderCustomerLocked: 'O cliente não pode mudar depois que o serviço começou',
       workOrderEquipment: 'O equipamento precisa ser do cliente',
+      workOrderContact: 'O contato deve ser um dos contatos do cliente',
+      workOrderNeedsEquipment: 'Este tipo de ordem de serviço exige o equipamento',
       workOrderTechnician:
         'O técnico precisa ter o FSM e permissão para executar ordens de serviço',
       workOrderItemsLocked: 'Materiais e serviços são registrados com a OS em andamento',

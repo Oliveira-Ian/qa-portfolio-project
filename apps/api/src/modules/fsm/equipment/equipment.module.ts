@@ -25,6 +25,7 @@ import { sendSuccess } from '../../../shared/http.js';
 import { requireCompanyId } from '../../../shared/request-context.js';
 import { requireAnyOf, requirePermission } from '../../auth/authorize.js';
 import { toAddressDto } from '../../address/address-sync.js';
+import { nextPreventiveDate } from './equipment.rules.js';
 import {
   fromDateColumn,
   fsmPlugin,
@@ -147,21 +148,6 @@ async function loadSummaries(client: Reader, ids: string[]): Promise<Map<string,
   );
 }
 
-/** The last preventive (or the installation) plus the interval, as a calendar day; null without a plan. */
-function nextPreventiveDate(row: Row, summary: ServiceSummary): string | null {
-  const base = summary.lastPreventive
-    ? new Date(summary.lastPreventive.completedAt)
-    : row.installedAt;
-
-  if (!row.maintenanceIntervalDays || !base) {
-    return null;
-  }
-
-  return new Date(base.getTime() + row.maintenanceIntervalDays * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-}
-
 function toDto(row: Row, summary: ServiceSummary = EMPTY_SUMMARY): EquipmentDto {
   return {
     id: row.id,
@@ -180,7 +166,7 @@ function toDto(row: Row, summary: ServiceSummary = EMPTY_SUMMARY): EquipmentDto 
     criticality: row.criticality,
     maintenanceIntervalDays: row.maintenanceIntervalDays,
     lastPreventive: summary.lastPreventive,
-    nextPreventiveDate: nextPreventiveDate(row, summary),
+    nextPreventiveDate: nextPreventiveDate(row, summary.lastPreventive),
     lastService: summary.lastService,
     openWorkOrderCount: summary.open,
     workOrderCount: summary.total,

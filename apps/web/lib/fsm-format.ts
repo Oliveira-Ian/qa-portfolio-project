@@ -1,5 +1,5 @@
 import { BUSINESS_TIME_ZONE } from '@oliveira/schemas';
-import type { Translator } from '@/lib/i18n/translate';
+import type { Translator } from './i18n/translate';
 
 /*
  * Short dates, times and durations of the Oliveira FSM's screens. Always in
@@ -137,4 +137,9 @@ export function dueSignal(
     return { tone: 'warning', text: t('fsmUi.common.dueIn', { time: formatSpan(diff, t) }) };
   }
   return { tone: 'neutral', text: formatShortDate(dueAt, locale) };
+}
+
+/** `yyyy-mm-ddThh:mm` + minutes, as calendar arithmetic (no time zone involved) — a due date from the SLA. */
+export function addToLocal(local: string, minutes: number): string {
+  return new Date(Date.parse(`${local}:00.000Z`) + minutes * 60_000).toISOString().slice(0, 16);
 }

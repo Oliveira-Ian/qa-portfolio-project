@@ -6,7 +6,6 @@ import {
   isPlanningStatus,
   planningStatus,
   startOfBusinessDay,
-  toLocalDateTimeInput,
   type FsmDashboardDto,
   type FsmListQuery,
   type PaginatedResult,
@@ -34,24 +33,21 @@ import {
 } from '../../../shared/list-query.js';
 import { requireCompanyId } from '../../../shared/request-context.js';
 import { toAddressDto } from '../../address/address-sync.js';
+import {
+  DAY_MS,
+  addDays,
+  checkItemsEditable,
+  isExecutingAssignee,
+  isOverdue,
+  localDay,
+  mondayOf,
+  toInstant,
+  viewWhere,
+  visibleTo,
+  type WorkOrderCaller,
+} from './work-order.rules.js';
 
-/**
- * Who is asking, as the work orders see it: their account (for the history),
- * their membership (are they the technician?) and their FSM permissions.
- */
-export interface WorkOrderCaller {
-  accountId: number;
-  name: string;
-  membershipId: string | null;
-  can: {
-    view: boolean;
-    create: boolean;
-    edit: boolean;
-    assign: boolean;
-    changeStatus: boolean;
-    execute: boolean;
-  };
-}
+export type { WorkOrderCaller } from './work-order.rules.js';
 
 const FILTERS: FilterFieldMap = {
   status: { field: 'status', kind: 'enumScalar' },
@@ -133,7 +129,7 @@ function toListDto(row: ListRow, now = new Date()): WorkOrderListItemDto {
     estimatedMinutes: row.estimatedMinutes,
     startedAt: iso(row.startedAt),
     dueAt: iso(row.dueAt),
-    isOverdue: row.dueAt !== null && row.dueAt < now && !isFinalStatus(row.status),
+    isOverdue: isOverdue(row, now),
     city: row.serviceAddress?.city ?? null,
     createdAt: row.createdAt.toISOString(),
     completedAt: iso(row.completedAt),
@@ -187,80 +183,6 @@ function toDto(row: RecordRow, createdBy: string, lastServiceAt: Date | null): W
       createdAt: event.createdAt.toISOString(),
     })),
   };
-}
-
-/** `yyyy-mm-dd` of an instant in the business time zone. */
-function localDay(at: Date): string {
-  return toLocalDateTimeInput(at.toISOString()).slice(0, 10);
-}
-
-const DAY_MS = 24 * 60 * 60_000;
-
-/** A calendar day plus `days`, as `yyyy-mm-dd` (calendar arithmetic, no time zone). */
-function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-/** The Monday of the week a calendar day falls in. */
-function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T00:00:00.000Z`).getUTCDay();
-  return addDays(day, -((weekday + 6) % 7));
-}
-
-/**
- * The list's views (`f_view`), each a shortcut the screen shows with its count:
- * unfinished without a technician, past due, scheduled today, the caller's own.
- */
-function viewWhere(view: unknown, caller: WorkOrderCaller, now: Date): Prisma.WorkOrderWhereInput {
-  const unfinished = { status: { notIn: ['COMPLETED' as const, 'CANCELLED' as const] } };
-
-  switch (view) {
-    case 'unassigned':
-      return { ...unfinished, assigneeMembershipId: null };
-    case 'overdue':
-      return { ...unfinished, dueAt: { lt: now } };
-    case 'today': {
-      const today = startOfBusinessDay(now);
-      return { scheduledAt: { gte: today, lt: new Date(today.getTime() + DAY_MS) } };
-    }
-    case 'mine':
-      return { assigneeMembershipId: caller.membershipId ?? '—' };
-    default:
-      return {};
-  }
-}
-
-/** `yyyy-mm-ddThh:mm` in the caller's time + their offset (minutes, UTC − local) → the instant. */
-function toInstant(local: string, timezoneOffset: number): Date | null {
-  if (local === '') {
-    return null;
-  }
-
-  return new Date(new Date(`${local}:00.000Z`).getTime() + timezoneOffset * 60_000);
-}
-
-/**
- * A technician sees the work orders assigned to them; `work-order:view` sees
- * every one. Anything else is "not found", never "forbidden" — the same answer
- * as another company's work order.
- */
-function visibleTo(caller: WorkOrderCaller): Prisma.WorkOrderWhereInput {
-  if (caller.can.view) {
-    return {};
-  }
-
-  return { assigneeMembershipId: caller.membershipId ?? '—' };
-}
-
-function isExecutingAssignee(
-  caller: WorkOrderCaller,
-  assigneeMembershipId: string | null,
-): boolean {
-  return (
-    caller.can.execute &&
-    caller.membershipId !== null &&
-    caller.membershipId === assigneeMembershipId
-  );
 }
 
 /** Members with an FSM seat whose FSM profile grants `work-order:execute`. */
@@ -964,17 +886,3 @@ export const workOrderService = {
     });
   },
 };
-
-function checkItemsEditable(
-  status: WorkOrderDto['status'],
-  caller: WorkOrderCaller,
-  assigneeMembershipId: string | null,
-): void {
-  if (status !== 'IN_PROGRESS' && status !== 'ON_HOLD') {
-    throw new ConflictError('Materials and services are recorded while the work is in progress');
-  }
-
-  if (!caller.can.edit && !isExecutingAssignee(caller, assigneeMembershipId)) {
-    throw new ForbiddenError();
-  }
-}
