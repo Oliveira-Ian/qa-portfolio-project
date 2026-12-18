@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   personCreateSchema,
   personDeleteManySchema,
+  personLinkSchema,
   personListQuerySchema,
   personUpdateSchema,
 } from '@oliveira/schemas';
@@ -72,6 +73,17 @@ export async function personRoutes(app: FastifyInstance) {
       config: { errorMessage: 'Failed to create person' },
     },
     personController.create,
+  );
+  // Someone another product registered, brought into the ERP instead of registered again.
+  app.post(
+    '/link',
+    {
+      preHandler: requirePermission('ERP', 'person:create'),
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags: ['persons'], body: personLinkSchema, security: [{ bearerAuth: [] }] },
+      config: { errorMessage: 'Failed to link person' },
+    },
+    personController.link,
   );
   app.put<WithId>(
     '/:id',

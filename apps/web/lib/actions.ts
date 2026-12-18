@@ -19,4 +19,6 @@ export interface ActionResult {
    * `message` on that field, next to the usual toast, and moves focus to it.
    */
   field?: string;
+  /** On a failure: the document belongs to someone another Oliveira product registered, whose record can be used. */
+  isRegisteredElsewhere?: boolean;
 }

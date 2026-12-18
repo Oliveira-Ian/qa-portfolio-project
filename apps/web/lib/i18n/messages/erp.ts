@@ -65,8 +65,10 @@ export const erpEn = {
     deleteDialog: {
       titleOne: 'Delete this person?',
       titleMany: 'Delete {count} people?',
-      bodyOne: 'The record and everything on it are removed for good. There is no undo.',
-      bodyMany: 'The records and everything on them are removed for good. There is no undo.',
+      bodyOne:
+        'The record is removed from Oliveira ERP. There is no undo. If this person signs in to Oliveira, their login keeps working; if they are a customer in Oliveira FSM, they stay there.',
+      bodyMany:
+        'The records are removed from Oliveira ERP. There is no undo. Anyone who signs in to Oliveira keeps their login, and customers of Oliveira FSM stay there.',
       confirm: 'Delete',
       cancel: 'Cancel',
     },
@@ -243,9 +245,9 @@ export const erpPtBR: DeepString<typeof erpEn> = {
       titleOne: 'Excluir esta pessoa?',
       titleMany: 'Excluir {count} pessoas?',
       bodyOne:
-        'O registro e tudo o que há nele serão removidos em definitivo. Não há como desfazer.',
+        'O registro sai do Oliveira ERP. Não há como desfazer. Se esta pessoa tem login na Oliveira, ele continua funcionando; se é cliente no Oliveira FSM, continua lá.',
       bodyMany:
-        'Os registros e tudo o que há neles serão removidos em definitivo. Não há como desfazer.',
+        'Os registros saem do Oliveira ERP. Não há como desfazer. Quem tem login na Oliveira continua com ele, e os clientes do Oliveira FSM continuam lá.',
       confirm: 'Excluir',
       cancel: 'Cancelar',
     },

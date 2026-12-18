@@ -4,6 +4,7 @@ import type {
   PaginatedResult,
   Person,
   PersonCreateInput,
+  PersonLinkInput,
   PersonSummaryDto,
 } from '@oliveira/schemas';
 import { serializeListQuery, type ListQueryState } from '@/lib/list-query';
@@ -41,6 +42,14 @@ export function requestPersonCreate(
   input: PersonCreateInput,
 ): Promise<ApiResult<MessageResponse>> {
   return apiRequest<MessageResponse>(BASE, { method: 'POST', token, body: input });
+}
+
+/** Brings someone another product registered into the ERP. */
+export function requestPersonLink(
+  token: string,
+  input: PersonLinkInput,
+): Promise<ApiResult<{ id: string }>> {
+  return apiRequest<{ id: string }>(`${BASE}/link`, { method: 'POST', token, body: input });
 }
 
 export function requestPersonUpdate(

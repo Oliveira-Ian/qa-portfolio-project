@@ -1,7 +1,9 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  customerLinkSchema,
   customerPersonWriteSchema,
   type CustomerDto,
+  type CustomerLinkInput,
   type CustomerOptionDto,
   type CustomerPersonWriteInput,
   type PaginatedResult,
@@ -24,6 +26,8 @@ import {
   isPrismaCode,
 } from '../../../shared/prisma-errors.js';
 import { requireCompanyId } from '../../../shared/request-context.js';
+import { parseOrThrow } from '../../../shared/validation.js';
+import { docsOnlyValidatorCompiler } from '../../../plugins/openapi.js';
 import { requireAnyOf, requirePermission } from '../../auth/authorize.js';
 import {
   ADDRESS_ORDER,
@@ -33,7 +37,8 @@ import {
   toAddressDto,
 } from '../../address/address-sync.js';
 import { toPersonDto, toPersonWriteData } from '../../person/person.mapper.js';
-import { FULL_RECORD, PRIMARY_ADDRESS } from '../../person/person.repository.js';
+import { FULL_RECORD, PRIMARY_ADDRESS, documentConflict } from '../../person/person.repository.js';
+import { DOCUMENT_TAKEN, fsmRemoval } from '../../person/person-usage.js';
 import { fsmPlugin, registerCrudRoutes, type CrudService } from '../crud-routes.js';
 
 /**
@@ -186,22 +191,29 @@ function primaryAddressWhere(raw: Record<string, unknown>): Prisma.CustomerWhere
     : {};
 }
 
-function translate(error: unknown, operation: 'write' | 'delete' = 'delete'): unknown {
+function translate(error: unknown): unknown {
   if (isPrismaCode(error, RECORD_NOT_FOUND)) {
     return new NotFoundError('Customer not found');
   }
-  if (isPrismaCode(error, UNIQUE_CONSTRAINT_VIOLATION)) {
-    return new ConflictError('A person with this document already exists');
-  }
   if (isPrismaCode(error, FOREIGN_KEY_VIOLATION)) {
-    return new ConflictError(
-      operation === 'write'
-        ? 'An address in use by equipment or work orders cannot be removed'
-        : 'This customer has equipment or work orders. Deactivate it instead.',
-    );
+    return new ConflictError('This customer has equipment or work orders. Deactivate it instead.');
   }
 
   return error;
+}
+
+async function translateWrite(error: unknown, input: CustomerPersonWriteInput): Promise<unknown> {
+  if (isPrismaCode(error, UNIQUE_CONSTRAINT_VIOLATION)) {
+    return documentConflict('FSM', {
+      document: input.document ?? null,
+      documentType: input.documentType ?? null,
+    });
+  }
+  if (isPrismaCode(error, FOREIGN_KEY_VIOLATION)) {
+    return new ConflictError('An address in use by equipment or work orders cannot be removed');
+  }
+
+  return translate(error);
 }
 
 /** What `/options` is asked for: a search, one chosen customer, or several by id. */
@@ -217,6 +229,7 @@ interface CustomerOptionsQuery {
 export const customerService: CrudService<CustomerPersonWriteInput, CustomerDto> & {
   options(query?: CustomerOptionsQuery): Promise<CustomerOptionDto[]>;
   cities(): Promise<string[]>;
+  link(input: CustomerLinkInput): Promise<string>;
 } = {
   async list(query, raw): Promise<PaginatedResult<CustomerDto>> {
     const where: Prisma.CustomerWhereInput = {
@@ -295,8 +308,33 @@ export const customerService: CrudService<CustomerPersonWriteInput, CustomerDto>
         );
       });
     } catch (error) {
-      throw translate(error, 'write');
+      throw await translateWrite(error, input);
     }
+  },
+
+  /**
+   * Makes a customer of someone only the ERP registered, found by document.
+   * The record is used as it is: nothing on it is overwritten.
+   */
+  async link(key) {
+    const person = await prisma.person.findFirst({
+      where: key,
+      select: { id: true, customer: { select: { id: true } } },
+    });
+
+    if (!person) {
+      throw new NotFoundError('Person not found');
+    }
+    if (person.customer) {
+      throw new ConflictError(DOCUMENT_TAKEN);
+    }
+
+    const { id } = await prisma.customer.create({
+      data: { companyId: requireCompanyId(), personId: person.id },
+      select: { id: true },
+    });
+
+    return id;
   },
 
   async update(id, input) {
@@ -320,7 +358,7 @@ export const customerService: CrudService<CustomerPersonWriteInput, CustomerDto>
         );
       });
     } catch (error) {
-      throw translate(error, 'write');
+      throw await translateWrite(error, input);
     }
   },
 
@@ -338,7 +376,12 @@ export const customerService: CrudService<CustomerPersonWriteInput, CustomerDto>
             include: { person: { include: { _count: { select: { memberships: true } } } } },
           });
 
-          if (customer.person.types.length === 0 && customer.person._count.memberships === 0) {
+          const removal = fsmRemoval({
+            types: customer.person.types,
+            memberCount: customer.person._count.memberships,
+          });
+
+          if (removal === 'delete') {
             await tx.person.delete({ where: { id: customer.personId } });
           }
         }
@@ -462,6 +505,21 @@ export async function customerRoutes(app: FastifyInstance) {
       config: { errorMessage: 'Failed to list the customers’ cities' },
     },
     async (_request, reply) => sendSuccess(reply, 200, await customerService.cities()),
+  );
+
+  // Someone the ERP registered, made a customer instead of registered again.
+  app.post(
+    '/link',
+    {
+      preHandler: requirePermission('FSM', 'customer:create'),
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags: ['customers'], body: customerLinkSchema, security: [{ bearerAuth: [] }] },
+      config: { errorMessage: 'Failed to link customer' },
+    },
+    async (request: FastifyRequest, reply) =>
+      sendSuccess(reply, 200, {
+        id: await customerService.link(parseOrThrow(customerLinkSchema, request.body)),
+      }),
   );
 
   registerCrudRoutes(app, {

@@ -1,12 +1,20 @@
 import 'server-only';
 
-import { customerFormSchema, customerFormValuesToPayload } from '@oliveira/schemas';
+import { revalidatePath } from 'next/cache';
+import {
+  customerFormSchema,
+  customerFormValuesToPayload,
+  customerLinkSchema,
+  type CustomerFormValues,
+} from '@oliveira/schemas';
 import type { FilterOption } from '@/components/data-table/types';
+import type { ActionResult } from '@/lib/actions';
 import { unwrap } from '@/lib/api/client';
 import {
   customersApi,
   requestBranchOptions,
   requestCustomerCities,
+  requestCustomerLink,
   requestCustomerOptions,
 } from '@/lib/api/fsm';
 import { createRecordAccess } from '@/lib/fsm-records';
@@ -25,6 +33,28 @@ export const customerAccess = createRecordAccess({
   schema: customerFormSchema,
   toPayload: customerFormValuesToPayload,
 });
+
+/** Makes a customer of the person the ERP registered with this document; their record stays as it is. */
+export async function linkCustomer(
+  values: CustomerFormValues,
+): Promise<ActionResult & { id?: string }> {
+  const { token } = await requireSession();
+  const parsed = customerLinkSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.issues[0]?.message ?? 'Invalid data' };
+  }
+
+  const result = await requestCustomerLink(token, parsed.data);
+
+  if (!result.success) {
+    return { success: false, message: result.error };
+  }
+
+  revalidatePath(ROUTES.fsm.customers.list, 'layout');
+
+  return { success: true, id: result.data.id };
+}
 
 export const customerGrid = createGridPreferenceAccess('fsm-customer-list');
 

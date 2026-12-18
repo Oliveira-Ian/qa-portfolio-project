@@ -92,3 +92,29 @@ form that serves it:
 Still **not** built, and expected later: profiles restricted to a branch (a nullable `branchId` on
 `MembershipProfile`), members limited to some branches, an "active branch" in the session, transfers
 between branches, and per-branch reports.
+
+## Addendum (2026-12-18): one registry, each product its own view of it
+
+The ERP listed every `Person` of the company, the FSM's customers included, and could delete none of
+them: the database refused and the API answered that the person had "a linked access account",
+whatever the reason. Decided by the product owner: each product has its own registry from the user's
+point of view, and deleting someone in one never changes the other.
+
+- `Person` stays the company's **single** record of someone. Duplicating it per product would need a
+  synchronisation nobody asked for. A product uses it through its own marker: the ERP through
+  `Person.types`, the FSM through `Customer`.
+- **The ERP lists, counts, opens, changes and deletes only its people**: whoever it classified, plus
+  records no other product claims. Someone only the FSM uses reads as not found there.
+- **Deleting in the ERP** drops its types when the FSM uses the person, and deletes the record
+  otherwise. It is never refused because of a login: the link from `Membership.personId` is cleared
+  first and the account, which has its own name, keeps working. The key stays `ON DELETE RESTRICT`, so
+  nothing else can delete the person behind a member by accident.
+- **Deleting in the FSM** is unchanged: the person goes only when neither the ERP nor a member uses it.
+- **A document taken by someone only the other product knows** is refused with a message naming that
+  product, and the form offers the existing record (`POST /api/persons/link`,
+  `POST /api/fsm/customers/link`). Nothing on the record is overwritten.
+- What both products show (name, document, contacts, addresses, active) is the same data: changing it
+  in one changes it in the other. The ERP no longer clears the document of an FSM customer when the
+  chosen type doesn't need one.
+
+The rules are pure functions in `apps/api/src/modules/person/person-usage.ts`.

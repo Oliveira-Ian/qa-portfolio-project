@@ -6,6 +6,7 @@ import type {
   CatalogItemDto,
   CatalogItemWriteInput,
   CustomerDto,
+  CustomerLinkInput,
   CustomerOptionDto,
   CustomerPersonWriteInput,
   EquipmentDto,
@@ -69,6 +70,18 @@ export const workOrderTypesApi = recordApi<WorkOrderTypeDto, WorkOrderTypeWriteI
 );
 
 /** Active customers matching `search`, with their addresses — for another record's form. */
+/** Makes a customer of someone the ERP registered. */
+export function requestCustomerLink(
+  token: string,
+  input: CustomerLinkInput,
+): Promise<ApiResult<{ id: string }>> {
+  return apiRequest<{ id: string }>('/api/fsm/customers/link', {
+    method: 'POST',
+    token,
+    body: input,
+  });
+}
+
 export function requestCustomerOptions(
   token: string,
   filter: { search?: string; id?: string; ids?: string[]; includeInactive?: boolean } = {},

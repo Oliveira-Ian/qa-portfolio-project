@@ -4,6 +4,7 @@ import { addressToFormValues, addressWriteSchema, type AddressDto } from './addr
 import { contactToFormValues, contactWriteSchema, type ContactDto } from './contact.js';
 import { maxLengthMessage } from './messages.js';
 import { paginationQuerySchema, sortQuerySchema } from './pagination.js';
+import { PRODUCT_LABELS, PRODUCTS, type Product } from './platform.js';
 
 /** Optional text in the API's write: `null` or a string within `max`. */
 const optionalText = (max: number) =>
@@ -113,6 +114,37 @@ export const personCreateSchema = z
       checkDocument(data, ctx, true);
     }
   });
+
+/**
+ * Uses a person another Oliveira product already registered, found by its
+ * document, instead of registering it again (docs/adr/0013, addendum of
+ * 2026-12-18). Nothing on the record is overwritten.
+ */
+export const customerLinkSchema = z.object({
+  documentType: documentTypeSchema,
+  document: requiredText('Document is required'),
+});
+
+export type CustomerLinkInput = z.infer<typeof customerLinkSchema>;
+
+/** The same for the ERP, which also classifies the person. */
+export const personLinkSchema = customerLinkSchema.extend({
+  types: z.array(personTypeValueSchema).min(1, 'At least one type is required'),
+});
+
+export type PersonLinkInput = z.infer<typeof personLinkSchema>;
+
+/**
+ * The refusal of a document only another product knows. The create form reads
+ * it to offer that record (`isRegisteredElsewhere`), so both sides share it.
+ */
+export function registeredElsewhereMessage(product: Product): string {
+  return `This document is already registered in ${PRODUCT_LABELS[product]}`;
+}
+
+export function isRegisteredElsewhere(message: string | undefined): boolean {
+  return PRODUCTS.some((product) => message === registeredElsewhereMessage(product));
+}
 
 /**
  * An FSM customer's person (docs/adr/0019): the same record, written without
