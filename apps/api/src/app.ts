@@ -3,7 +3,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { createHash } from 'node:crypto';
-import { corsOrigins, env } from './config/env.js';
+import { corsOrigins, env, rateLimitPerMinute } from './config/env.js';
 import { loggerOptions } from './config/logger.js';
 import { prisma } from './config/prisma.js';
 import { accountRoutes, productAccountRoutes } from './modules/account/account.routes.js';
@@ -59,7 +59,7 @@ export function buildApp() {
   // server, so keying by address alone would make all visitors share one budget.
   app.register(rateLimit, {
     global: true,
-    max: 100,
+    max: rateLimitPerMinute,
     timeWindow: '1 minute',
     keyGenerator: (request) => {
       const authorization = request.headers.authorization;

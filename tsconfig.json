@@ -10,6 +10,8 @@
     "tests/api/**/*.ts",
     "tests/e2e/**/*.ts",
     "prisma/seed.ts",
-    "prisma/demo-seed.ts"
+    "prisma/demo-seed.ts",
+    "prisma/demo-people.ts",
+    "prisma/demo-values.ts"
   ]
 }

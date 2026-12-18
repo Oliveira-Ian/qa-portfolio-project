@@ -6,6 +6,8 @@ import bcrypt from 'bcryptjs';
 import { config as loadEnv } from 'dotenv';
 import { SEED_PROFILE_NAMES, type Product } from '@oliveira/schemas';
 import { PrismaClient } from '../apps/api/src/generated/prisma/client.js';
+import { seedErpPeople } from './demo-people.js';
+import { cnpj, cpf, id } from './demo-values.js';
 import {
   provisionFsmReferenceData,
   provisionProductProfiles,
@@ -14,8 +16,8 @@ import {
 
 /**
  * The public demo (plan § 2.7, docs/operations/environments.md): a fictional
- * company with a realistic month of field service — branches, a team, customers
- * with sites and contacts, equipment, a catalog and work orders in every status,
+ * company with a realistic month of field service — branches, a team, the ERP's
+ * people, customers with sites and contacts, equipment, a catalog and work orders in every status,
  * with their items and history. Dates are relative to today, so the dashboard
  * always has something scheduled, overdue and recently done.
  *
@@ -47,45 +49,7 @@ const DEMO_DOMAIN = '@demo.oliveira.app';
 const DEMO_EMAIL = (process.env.DEMO_LOGIN_EMAIL ?? `demo${DEMO_DOMAIN}`).toLowerCase();
 const DEMO_PASSWORD = process.env.DEMO_LOGIN_PASSWORD;
 
-/* -------------------------------------------------------------------------- */
-/* Deterministic ids and documents                                             */
-/* -------------------------------------------------------------------------- */
-
-/** A fixed UUID (v7 layout) per kind and number — the same every run. */
-function id(kind: number, n: number): string {
-  const tail = (kind * 0x10000 + n).toString(16).padStart(12, '0');
-
-  return `01d0e000-0000-7000-8000-${tail}`;
-}
-
 const COMPANY_ID = id(1, 1);
-
-function checkDigit(digits: number[], weights: number[]): number {
-  const sum = digits.reduce((total, digit, index) => total + digit * weights[index]!, 0);
-  const rest = sum % 11;
-
-  return rest < 2 ? 0 : 11 - rest;
-}
-
-/** A CNPJ with valid check digits, from a 12-digit base. */
-function cnpj(base: string): string {
-  const digits = base.split('').map(Number);
-  const first = checkDigit(digits, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
-  const second = checkDigit([...digits, first], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
-  const all = `${base}${first}${second}`;
-
-  return `${all.slice(0, 2)}.${all.slice(2, 5)}.${all.slice(5, 8)}/${all.slice(8, 12)}-${all.slice(12)}`;
-}
-
-/** A CPF with valid check digits, from a 9-digit base. */
-function cpf(base: string): string {
-  const digits = base.split('').map(Number);
-  const first = checkDigit(digits, [10, 9, 8, 7, 6, 5, 4, 3, 2]);
-  const second = checkDigit([...digits, first], [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
-  const all = `${base}${first}${second}`;
-
-  return `${all.slice(0, 3)}.${all.slice(3, 6)}.${all.slice(6, 9)}-${all.slice(9)}`;
-}
 
 const DAY = 24 * 60 * 60_000;
 
@@ -1204,6 +1168,8 @@ async function seedDemo(): Promise<void> {
     siteIds.push(sites);
   }
 
+  const erpPeople = await seedErpPeople(prisma, COMPANY_ID);
+
   // Equipment.
   const equipmentRows: { id: string; customer: number; site: string }[] = [];
 
@@ -1438,7 +1404,7 @@ async function seedDemo(): Promise<void> {
   });
 
   console.log(
-    `  demo: ${CUSTOMERS.length} customers, ${EQUIPMENT.length} equipment, ${CATALOG.length} items, ${WORK_ORDERS.length} work orders`,
+    `  demo: ${erpPeople} ERP people, ${CUSTOMERS.length} customers, ${EQUIPMENT.length} equipment, ${CATALOG.length} items, ${WORK_ORDERS.length} work orders`,
   );
   console.log(`  demo account: ${DEMO_EMAIL} (membership ${demo.id})`);
 }

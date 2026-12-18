@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // Minimal self-contained server + node_modules for the Docker image.
   output: 'standalone',
 
+  // The dev server prints every Server Action with its arguments by default, and
+  // sign-in's are the e-mail and the password. Requests are still logged.
+  logging: { serverFunctions: false },
+
   experimental: {
     // Both ship a barrel entry with thousands of re-exports; without this the
     // dev server and every cold start pay to load all of them to use a handful.
