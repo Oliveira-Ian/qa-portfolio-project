@@ -23,7 +23,6 @@ export const en = {
     close: 'Close',
     cancel: 'Cancel',
     save: 'Save',
-    back: 'Back',
     existingRecord: {
       title: 'Use the existing record?',
       body: 'You can use that record here too: its details stay as they are, and you can change them next. What you typed in this form is discarded.',
@@ -35,8 +34,6 @@ export const en = {
     moreInfo: 'More information',
     edit: 'Edit',
     delete: 'Delete',
-    saveChanges: 'Save changes',
-    optional: 'Optional',
     active: 'Active',
     inactive: 'Inactive',
     yes: 'Yes',

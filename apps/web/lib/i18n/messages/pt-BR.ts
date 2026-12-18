@@ -16,7 +16,6 @@ export const ptBR: Messages = {
     close: 'Fechar',
     cancel: 'Cancelar',
     save: 'Salvar',
-    back: 'Voltar',
     existingRecord: {
       title: 'Usar o cadastro existente?',
       body: 'Você pode usar esse cadastro aqui também: os dados dele ficam como estão e você pode alterá-los em seguida. O que foi digitado neste formulário será descartado.',
@@ -28,8 +27,6 @@ export const ptBR: Messages = {
     moreInfo: 'Mais informações',
     edit: 'Editar',
     delete: 'Excluir',
-    saveChanges: 'Salvar alterações',
-    optional: 'Opcional',
     active: 'Ativo',
     inactive: 'Inativo',
     yes: 'Sim',

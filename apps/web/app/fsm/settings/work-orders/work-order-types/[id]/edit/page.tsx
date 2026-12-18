@@ -26,5 +26,5 @@ export default async function EditWorkOrderTypePage({ params }: EditWorkOrderTyp
 
   const type = await workOrderTypeAccess.get(id);
 
-  return <WorkOrderTypeForm mode="edit" type={type} checklists={await getTypeChecklists(type)} />;
+  return <WorkOrderTypeForm type={type} checklists={await getTypeChecklists(type)} />;
 }

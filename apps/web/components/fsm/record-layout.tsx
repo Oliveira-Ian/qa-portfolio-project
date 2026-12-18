@@ -152,25 +152,34 @@ export function RecordHeader({
   );
 }
 
+/**
+ * The strip of facts under the identity: one equal column per fact from 1024
+ * px, two or three per row below it, so a value is never squeezed.
+ */
 export function RecordFacts({ facts }: { facts: RecordFact[] }) {
   return (
-    <dl
-      className="grid border-t border-border"
-      style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}
-    >
-      {facts.map((fact) => (
-        <div
-          key={fact.label}
-          className="flex min-w-0 flex-col gap-0.5 border-r border-border px-[22px] py-3.5 last:border-r-0"
-        >
-          <dt className="text-[12.5px] text-text-3">{fact.label}</dt>
-          <dd className="truncate text-[15px] font-semibold tabular-nums text-foreground">
-            {fact.value}
-          </dd>
-          {fact.hint ? <dd className="truncate text-[12.5px] text-text-3">{fact.hint}</dd> : null}
-        </div>
-      ))}
-    </dl>
+    // Each cell draws its right and bottom hairlines; the outermost ones fall outside and are clipped.
+    <div className="overflow-hidden rounded-b-xl border-t border-border">
+      <dl
+        className="-mr-px -mb-px grid grid-cols-2 md:grid-cols-3 lg:[grid-template-columns:repeat(var(--facts),minmax(0,1fr))]"
+        style={{ '--facts': facts.length } as React.CSSProperties}
+      >
+        {facts.map((fact) => (
+          <div
+            key={fact.label}
+            className="flex min-w-0 flex-col gap-0.5 border-r border-b border-border px-[22px] py-3.5"
+          >
+            <dt className="text-[12.5px] text-text-3">{fact.label}</dt>
+            <dd className="break-words text-[15px] font-semibold tabular-nums text-foreground">
+              {fact.value}
+            </dd>
+            {fact.hint ? (
+              <dd className="break-words text-[12.5px] text-text-3">{fact.hint}</dd>
+            ) : null}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -185,6 +194,71 @@ export interface RecordTab {
   /** A red count: this tab's fields have errors. */
   errorCount?: number;
   testId?: string;
+}
+
+/** The row of tabs: shares the card's width from 1280 px, scrolls sideways below it. */
+export function recordTabListClass(fill = true) {
+  return cn('flex gap-0.5 overflow-x-auto', fill && 'xl:overflow-visible');
+}
+
+export function recordTabClass({
+  isCurrent,
+  isDisabled = false,
+  fill = true,
+}: {
+  isCurrent: boolean;
+  isDisabled?: boolean;
+  fill?: boolean;
+}) {
+  return cn(
+    'relative flex h-[46px] items-center justify-center gap-2 rounded-t-lg px-3.5 text-sm font-medium text-text-3 outline-none transition-colors focus-visible:shadow-[inset_0_0_0_2px_var(--olv-accent-600)]',
+    fill && 'xl:flex-1',
+    isCurrent
+      ? 'font-semibold text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-accent-600'
+      : 'hover:bg-surface-hover hover:text-foreground',
+    isDisabled &&
+      'cursor-not-allowed text-text-disabled hover:bg-transparent hover:text-text-disabled',
+  );
+}
+
+/** A tab's icon, label and count — red when its fields have errors. */
+export function RecordTabContent({
+  icon: Icon,
+  label,
+  isCurrent,
+  count,
+  errorCount,
+}: {
+  icon: LucideIcon;
+  label: string;
+  isCurrent: boolean;
+  count?: number | undefined;
+  errorCount?: number | undefined;
+}) {
+  const badge =
+    'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] font-semibold tabular-nums';
+
+  return (
+    <>
+      <Icon
+        aria-hidden="true"
+        className={cn('size-4 shrink-0 text-text-muted', isCurrent && 'text-accent-600')}
+      />
+      <span className="whitespace-nowrap">{label}</span>
+      {errorCount ? (
+        <span className={cn(badge, 'bg-fsm-critical-bg text-fsm-critical-fg')}>{errorCount}</span>
+      ) : count !== undefined ? (
+        <span
+          className={cn(
+            badge,
+            isCurrent ? 'bg-accent-50 text-accent-700' : 'bg-divider text-text-3',
+          )}
+        >
+          {count}
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 /**
@@ -204,51 +278,27 @@ export function RecordTabs({
 }) {
   return (
     <nav aria-label={label} className="border-t border-border">
-      <ul className={cn('flex gap-0.5 overflow-x-auto', fill && 'xl:overflow-visible')}>
+      <ul className={recordTabListClass(fill)}>
         {tabs.map((tab) => {
           const isCurrent = tab.key === current;
-          const Icon = tab.icon;
           const content = (
-            <>
-              <Icon
-                aria-hidden="true"
-                className={cn('size-4 shrink-0 text-text-muted', isCurrent && 'text-accent-600')}
-              />
-              <span className="whitespace-nowrap">{tab.label}</span>
-              {tab.errorCount ? (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FEE4E2] px-1.5 text-[11.5px] font-semibold text-[#B42318] tabular-nums">
-                  {tab.errorCount}
-                </span>
-              ) : tab.count !== undefined ? (
-                <span
-                  className={cn(
-                    'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-divider px-1.5 text-[11.5px] font-semibold text-text-3 tabular-nums',
-                    isCurrent && 'bg-accent-50 text-accent-700',
-                  )}
-                >
-                  {tab.count}
-                </span>
-              ) : null}
-            </>
+            <RecordTabContent
+              icon={tab.icon}
+              label={tab.label}
+              isCurrent={isCurrent}
+              count={tab.count}
+              errorCount={tab.errorCount}
+            />
           );
           const className = cn(
-            'relative flex h-[46px] items-center justify-center gap-2 rounded-t-lg px-3.5 text-sm font-medium text-text-3 outline-none transition-colors focus-visible:shadow-[inset_0_0_0_2px_var(--olv-accent-600)]',
-            fill && 'xl:flex-1',
-            isCurrent
-              ? 'font-semibold text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-accent-600'
-              : 'hover:bg-surface-hover hover:text-foreground',
-            tab.disabled &&
-              'cursor-not-allowed text-text-disabled hover:bg-transparent hover:text-text-disabled',
+            recordTabClass({ isCurrent, isDisabled: tab.disabled ?? false, fill }),
+            'w-full',
           );
 
           return (
             <li key={tab.key} className={cn('flex', fill && 'xl:flex-1')}>
               {tab.disabled ? (
-                <span
-                  aria-disabled="true"
-                  data-testid={tab.testId}
-                  className={cn(className, 'w-full')}
-                >
+                <span aria-disabled="true" data-testid={tab.testId} className={className}>
                   {content}
                 </span>
               ) : (
@@ -257,7 +307,7 @@ export function RecordTabs({
                   scroll={false}
                   aria-current={isCurrent ? 'page' : undefined}
                   data-testid={tab.testId}
-                  className={cn(className, 'w-full')}
+                  className={className}
                 >
                   {content}
                 </Link>
@@ -329,24 +379,18 @@ export function Hint({ icon: Icon, children }: { icon: LucideIcon; children: Rea
   );
 }
 
-/** The "New" badge of a field the redesign added. */
-export function NewBadge({ label }: { label: string }) {
-  return (
-    <span className="inline-flex h-5 items-center rounded-full bg-accent-50 px-[7px] text-[11px] font-semibold tracking-[0.02em] text-accent-700">
-      {label}
-    </span>
-  );
-}
-
 /**
  * A section of a record (`fx-sec`): icon tile, title, a line of description,
- * "Optional" or "New" beside the title, and a 12-column field grid.
+ * "Optional" beside the title, and a 12-column grid of fields — read-only ones
+ * on the record, editable ones on its form, with the same spans.
  */
 export function SectionCard({
   icon,
   title,
   description,
   badge,
+  action,
+  className,
   children,
   testId,
 }: {
@@ -354,23 +398,30 @@ export function SectionCard({
   title: string;
   description?: string;
   badge?: React.ReactNode;
+  /** Right of the title: a button that acts on the whole section. */
+  action?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
   testId?: string;
 }) {
   return (
     <section
       data-testid={testId}
-      className="rounded-xl border border-border bg-surface shadow-fsm-card"
+      className={cn(
+        'min-w-0 rounded-xl border border-border bg-surface shadow-fsm-card',
+        className,
+      )}
     >
       <div className="flex items-start gap-3 px-[22px] pt-[18px] pb-1">
         <IconTile icon={icon} />
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="mr-auto flex min-w-0 flex-col gap-0.5">
           <span className="flex items-center gap-2">
             <h2 className="text-base font-semibold">{title}</h2>
             {badge}
           </span>
           {description ? <p className="m-0 text-[13px] text-text-3">{description}</p> : null}
         </div>
+        {action}
       </div>
       <div className="grid grid-cols-12 gap-x-5 gap-y-[18px] px-[22px] pt-4 pb-[22px]">
         {children}
@@ -405,7 +456,7 @@ export function ReadOnlyField({
       <span
         className={cn(
           'flex min-h-10 min-w-0 items-center gap-2 border-b border-border pb-0.5 text-[14.5px] font-medium text-foreground',
-          multiline && 'items-start py-2.5 leading-[21px] font-normal whitespace-pre-line',
+          multiline && 'items-start py-[9px] leading-[21px] font-normal whitespace-pre-line',
           mono && 'font-mono text-[13.5px]',
           isEmpty && 'font-normal text-text-muted',
         )}

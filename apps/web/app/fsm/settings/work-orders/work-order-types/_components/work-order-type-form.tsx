@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ListChecks, SlidersHorizontal, Tags } from 'lucide-react';
 import {
   WORK_ORDER_PRIORITIES,
   emptyWorkOrderTypeFormValues,
@@ -9,38 +10,36 @@ import {
   type WorkOrderTypeDto,
   type WorkOrderTypeFormValues,
 } from '@oliveira/schemas';
-import { FormSection } from '@/components/forms/form-section';
-import { RecordForm, SectionBlock, type RecordFormMode } from '@/components/forms/record-form';
 import { useEntityForm } from '@/components/forms/use-entity-form';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Combobox } from '@/components/ui/combobox';
-import { formatDuration } from '@/lib/fsm-format';
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  ActiveField,
+  RecordField,
+  SelectField,
+  TextField,
+  TextareaField,
+} from '@/components/fsm/form-fields';
+import { RuleField, Segmented } from '@/components/fsm/option-card';
+import { RecordEditor } from '@/components/fsm/record-editor';
+import { SectionCard } from '@/components/fsm/record-layout';
+import { PriorityBadge } from '@/components/fsm/work-order-badges';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { formatDuration } from '@/lib/fsm-format';
 import { useT } from '@/lib/i18n/provider';
 import { ROUTES } from '@/lib/navigation/routes';
 import { saveWorkOrderTypeAction } from '../_actions/work-order-type-actions';
+import { WORK_ORDER_TYPE_RULES } from './work-order-type-rules';
 
 interface WorkOrderTypeFormProps {
-  mode: RecordFormMode;
   type?: WorkOrderTypeDto;
   /** The checklists to choose from: the active ones, and the type's own. */
   checklists: { id: string; name: string }[];
-  canEdit?: boolean;
 }
 
 const routes = ROUTES.fsm.workOrderTypes;
 
-/** A work order type in its three modes — new, view and edit share the same fields. */
-export function WorkOrderTypeForm({
-  mode,
-  type,
-  checklists,
-  canEdit = false,
-}: WorkOrderTypeFormProps) {
+/** Creating and editing a work order type (board FSM-10). */
+export function WorkOrderTypeForm({ type, checklists }: WorkOrderTypeFormProps) {
   const t = useT();
-  const disabled = mode === 'view';
   const { form, isPending, onSubmit } = useEntityForm<WorkOrderTypeFormValues>(
     zodResolver(workOrderTypeWriteSchema),
     type ? workOrderTypeToFormValues(type) : emptyWorkOrderTypeFormValues,
@@ -50,255 +49,148 @@ export function WorkOrderTypeForm({
       href: (id) => (id ? routes.view(id) : routes.list),
     },
   );
-
-  const durationOptions = [
-    { value: '', label: t('fsmUi.workOrderType.noDuration') },
-    ...[30, 60, 90, 120, 180, 240, 300, 360, 480].map((minutes) => ({
-      value: String(minutes),
-      label: formatDuration(minutes, t),
-    })),
-  ];
-  const rules = {
-    requiresEquipment: {
-      title: t('fsmUi.workOrderType.requiresEquipment'),
-      body: t('fsmUi.workOrderType.requiresEquipmentBody'),
-    },
-    countsAsPreventive: {
-      title: t('fsmUi.workOrderType.countsAsPreventive'),
-      body: t('fsmUi.workOrderType.countsAsPreventiveBody'),
-    },
-    requiresPhoto: {
-      title: t('fsmProof.workOrderType.requiresPhoto'),
-      body: t('fsmProof.workOrderType.requiresPhotoBody'),
-    },
-    requiresSignature: {
-      title: t('fsmProof.workOrderType.requiresSignature'),
-      body: t('fsmProof.workOrderType.requiresSignatureBody'),
-    },
-  };
-  const rule = (name: keyof typeof rules) => (
-    <FormField
-      control={form.control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <label className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-border px-4 py-3.5">
-            <Checkbox
-              checked={field.value}
-              disabled={disabled}
-              className="mt-0.5"
-              data-testid={`work-order-type-form-checkbox-${name}`}
-              onCheckedChange={(checked) => field.onChange(checked === true)}
-            />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-semibold">{rules[name].title}</span>
-              <span className="text-[12.5px] text-text-3">{rules[name].body}</span>
-            </span>
-          </label>
-        </FormItem>
-      )}
-    />
-  );
+  const name = form.watch('name');
 
   return (
-    // Few fields: a narrow column (board FSM-10).
-    <div className="max-w-[760px]">
-      <RecordForm
-        mode={mode}
-        form={form}
-        onSubmit={onSubmit}
-        isPending={isPending}
-        testIdPrefix="work-order-type-form"
-        title={type?.name ?? t('fsm.workOrderTypes.form.newTitle')}
-        {...(type ? {} : { description: t('fsm.workOrderTypes.form.newDescription') })}
-        saveLabel={t('fsm.workOrderTypes.form.save')}
-        cancelHref={type && mode === 'edit' ? routes.view(type.id) : routes.list}
-        {...(type && canEdit ? { editHref: routes.edit(type.id) } : {})}
-      >
-        <SectionBlock>
-          <FormSection
-            title={t('fsm.workOrderTypes.form.section.title')}
-            description={t('fsm.workOrderTypes.form.section.body')}
+    <RecordEditor
+      form={form}
+      onSubmit={onSubmit}
+      isPending={isPending}
+      testId="work-order-type-form"
+      isNew={!type}
+      icon={Tags}
+      overline={t(type ? 'fsmUi.workOrderType.editing' : 'fsmUi.record.creating')}
+      title={name || type?.name || t('fsm.workOrderTypes.form.newTitle')}
+      cancelHref={type ? routes.view(type.id) : routes.list}
+      {...(type && type.workOrderCount > 0
+        ? { hint: t('fsmUi.workOrderType.usedBy', { count: type.workOrderCount }) }
+        : {})}
+    >
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard
+          icon={Tags}
+          title={t('fsm.workOrderTypes.form.section.title')}
+          description={t('fsm.workOrderTypes.form.section.body')}
+        >
+          <TextField<WorkOrderTypeFormValues>
+            name="name"
+            label={t('fsm.workOrderTypes.form.fields.name')}
+            required
+            span="col-span-12 sm:col-span-8"
+            testId="work-order-type-form-input-name"
+          />
+          <ActiveField<WorkOrderTypeFormValues>
+            name="active"
+            span="col-span-12 sm:col-span-4"
+            testId="work-order-type-form-checkbox-active"
+          />
+          <TextareaField<WorkOrderTypeFormValues>
+            name="description"
+            label={t('fsm.workOrderTypes.form.fields.description')}
+            span="col-span-12"
+            rows={4}
+            testId="work-order-type-form-input-description"
+          />
+        </SectionCard>
+
+        <SectionCard
+          icon={SlidersHorizontal}
+          title={t('fsmUi.workOrderType.defaults')}
+          description={t('fsmUi.workOrderType.defaultsBody')}
+        >
+          <RecordField<WorkOrderTypeFormValues>
+            name="defaultPriority"
+            label={t('fsmUi.workOrderType.priority')}
+            span="col-span-12"
+            testId="work-order-type-form-priority"
           >
-            <div className="grid gap-5">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem required>
-                    <FormLabel>{t('fsm.workOrderTypes.form.fields.name')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        disabled={disabled}
-                        autoComplete="off"
-                        data-testid="work-order-type-form-input-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('fsm.workOrderTypes.form.fields.description')}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={3}
-                        disabled={disabled}
-                        data-testid="work-order-type-form-input-description"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="active"
-                render={({ field }) => (
-                  <FormItem>
-                    <label className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-foreground">
-                      <Checkbox
-                        checked={field.value}
-                        disabled={disabled}
-                        data-testid="work-order-type-form-checkbox-active"
-                        onCheckedChange={(checked) => field.onChange(checked === true)}
-                      />
-                      {t('fsm.workOrderTypes.form.fields.active')}
-                    </label>
-                  </FormItem>
-                )}
-              />
-            </div>
-          </FormSection>
-        </SectionBlock>
-        <SectionBlock>
-          <FormSection
-            title={t('fsmUi.workOrderType.defaults')}
-            description={t('fsmUi.workOrderType.defaultsBody')}
-          >
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="defaultPriority"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormLabel>{t('fsmUi.workOrderType.priority')}</FormLabel>
-                    <FormControl>
-                      <Combobox
-                        options={[
-                          { value: '', label: t('fsmUi.workOrderType.noPriority') },
-                          ...WORK_ORDER_PRIORITIES.map((priority) => ({
-                            value: priority,
-                            label: t(`fsm.workOrders.priority.${priority}`),
-                          })),
-                        ]}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={disabled}
-                        data-testid="work-order-type-form-priority"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="estimatedMinutes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('fsmUi.workOrderType.duration')}</FormLabel>
-                    <FormControl>
-                      <Combobox
-                        options={durationOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={disabled}
-                        data-testid="work-order-type-form-duration"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="slaHours"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('fsmUi.workOrderType.sla')}</FormLabel>
-                    <div className="flex items-center gap-2">
-                      <FormControl>
-                        <Input
-                          {...field}
-                          inputMode="numeric"
-                          disabled={disabled}
-                          className="tabular w-24"
-                          placeholder={t('fsmUi.workOrderType.slaPlaceholder')}
-                          data-testid="work-order-type-form-input-sla"
-                        />
-                      </FormControl>
-                      <span className="text-[13px] text-text-3">
-                        {t('fsmUi.workOrderType.slaSuffix')}
+            {(field) => (
+              <Segmented
+                label={t('fsmUi.workOrderType.priority')}
+                value={String(field.value)}
+                onChange={field.onChange}
+                className="grid-cols-3 sm:grid-cols-5"
+                testId="work-order-type-form-priority"
+                options={[
+                  {
+                    value: '',
+                    content: (
+                      <span className="truncate text-[13px] text-text-2">
+                        {t('fsmUi.workOrderType.none')}
                       </span>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                    ),
+                    testId: 'work-order-type-form-priority-none',
+                  },
+                  ...WORK_ORDER_PRIORITIES.map((priority) => ({
+                    value: priority,
+                    content: <PriorityBadge priority={priority} className="truncate" />,
+                    testId: `work-order-type-form-priority-${priority.toLowerCase()}`,
+                  })),
+                ]}
               />
-              <FormField
-                control={form.control}
-                name="checklistTemplateId"
-                render={({ field }) => (
-                  <FormItem className="sm:col-span-2">
-                    <FormLabel>{t('fsmProof.workOrderType.checklist')}</FormLabel>
-                    <FormControl>
-                      <Combobox
-                        options={[
-                          { value: '', label: t('fsmProof.workOrderType.noChecklist') },
-                          ...checklists.map(({ id, name }) => ({ value: id, label: name })),
-                        ]}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={disabled}
-                        data-testid="work-order-type-form-checklist"
-                      />
-                    </FormControl>
-                    <p className="m-0 text-[12.5px] text-text-3">
-                      {t('fsmProof.workOrderType.checklistHint')}
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </FormSection>
-        </SectionBlock>
-        <SectionBlock>
-          <FormSection
-            title={t('fsmUi.workOrderType.rules')}
-            description={t('fsmUi.workOrderType.rulesBody')}
+            )}
+          </RecordField>
+          <SelectField<WorkOrderTypeFormValues>
+            name="estimatedMinutes"
+            label={t('fsmUi.workOrderType.duration')}
+            options={[
+              { value: '', label: t('fsmUi.workOrderType.noDuration') },
+              ...[30, 60, 90, 120, 180, 240, 300, 360, 480].map((minutes) => ({
+                value: String(minutes),
+                label: formatDuration(minutes, t),
+              })),
+            ]}
+            span="col-span-12 sm:col-span-6"
+            testId="work-order-type-form-duration"
+          />
+          <RecordField<WorkOrderTypeFormValues>
+            name="slaHours"
+            label={t('fsmUi.workOrderType.sla')}
+            help={t('fsmUi.workOrderType.slaSuffix')}
+            span="col-span-12 sm:col-span-6"
+            testId="work-order-type-form-input-sla"
           >
-            <div className="grid gap-3">
-              {rule('requiresEquipment')}
-              {rule('countsAsPreventive')}
-              {rule('requiresPhoto')}
-              {rule('requiresSignature')}
-              {type && type.workOrderCount > 0 ? (
-                <p className="m-0 text-[12.5px] text-text-3">
-                  {t('fsmUi.workOrderType.usedBy', { count: type.workOrderCount })}
-                </p>
-              ) : null}
-            </div>
-          </FormSection>
-        </SectionBlock>
-      </RecordForm>
-    </div>
+            {(field) => (
+              <Input
+                {...field}
+                value={String(field.value)}
+                inputMode="numeric"
+                autoComplete="off"
+                className="tabular"
+                placeholder={t('fsmUi.workOrderType.slaPlaceholder')}
+                data-testid="work-order-type-form-input-sla"
+              />
+            )}
+          </RecordField>
+          <SelectField<WorkOrderTypeFormValues>
+            name="checklistTemplateId"
+            label={t('fsmProof.workOrderType.checklist')}
+            help={t('fsmProof.workOrderType.checklistHint')}
+            options={[
+              { value: '', label: t('fsmProof.workOrderType.noChecklist') },
+              ...checklists.map(({ id, name: label }) => ({ value: id, label })),
+            ]}
+            span="col-span-12"
+            testId="work-order-type-form-checklist"
+          />
+        </SectionCard>
+      </div>
+
+      <SectionCard
+        icon={ListChecks}
+        title={t('fsmUi.workOrderType.rules')}
+        description={t('fsmUi.workOrderType.rulesBody')}
+      >
+        {WORK_ORDER_TYPE_RULES.map((rule) => (
+          <RuleField<WorkOrderTypeFormValues>
+            key={rule.name}
+            name={rule.name}
+            title={t(rule.titleKey)}
+            description={t(rule.bodyKey)}
+            testId={`work-order-type-form-checkbox-${rule.name}`}
+          />
+        ))}
+      </SectionCard>
+    </RecordEditor>
   );
 }

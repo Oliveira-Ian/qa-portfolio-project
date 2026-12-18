@@ -470,7 +470,7 @@ function CustomerDetails({ customer }: { customer: CustomerDto }) {
   const { person } = customer;
 
   return (
-    <div className="flex max-w-[1128px] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <SectionCard
         icon={IdCard}
         title={t('fsmUi.customer.details.identification')}
@@ -489,7 +489,7 @@ function CustomerDetails({ customer }: { customer: CustomerDto }) {
         <ReadOnlyField
           label={t('fsmUi.customer.details.documentType')}
           value={person.documentType}
-          span="col-span-6 md:col-span-3"
+          span="col-span-6 md:col-span-3 xl:col-span-2"
         />
         <ReadOnlyField
           label={t('fsmUi.customer.details.document')}
@@ -507,14 +507,14 @@ function CustomerDetails({ customer }: { customer: CustomerDto }) {
             <ReadOnlyField
               label={t('fsmUi.customer.details.municipalRegistration')}
               value={person.municipalRegistration}
-              span="col-span-6 md:col-span-3"
+              span="col-span-6 md:col-span-3 xl:col-span-2"
             />
           </>
         ) : null}
         <ReadOnlyField
           label={t('fsmUi.customer.details.status')}
           value={<ActivePill isActive={person.active} />}
-          span="col-span-6 md:col-span-3"
+          span="col-span-6 md:col-span-3 xl:col-span-2"
         />
       </SectionCard>
 
@@ -602,8 +602,8 @@ function CustomerSites({
   }
 
   return (
-    <div className="flex max-w-[1128px] flex-col gap-4">
-      <div className="grid gap-4 xl:grid-cols-2">
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-2">
         {addresses.map((address) => {
           const here = equipment.filter((item) => item.address?.id === address.id);
           const query = encodeURIComponent(formatAddress(address));
@@ -715,13 +715,13 @@ function CustomerContacts({ customer }: { customer: CustomerDto }) {
   const contacts = customer.person.contacts;
 
   return (
-    <div className="flex max-w-[1128px] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {contacts.length === 0 ? (
         <FsmCard>
           <p className="m-0 text-[13.5px] text-text-3">{t('fsmUi.customer.contacts.empty')}</p>
         </FsmCard>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {contacts.map((contact) => (
             <FsmCard key={contact.id} testId={`customer-contact-${contact.id}`}>
               <div className="flex flex-col gap-4">

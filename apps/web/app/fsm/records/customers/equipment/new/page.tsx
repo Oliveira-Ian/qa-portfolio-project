@@ -25,5 +25,5 @@ export default async function NewEquipmentPage({ searchParams }: NewEquipmentPag
   const { customerId } = await searchParams;
   const customer = customerId ? await getCustomerOption(customerId) : null;
 
-  return <EquipmentForm mode="create" customer={customer} />;
+  return <EquipmentForm customer={customer} />;
 }

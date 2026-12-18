@@ -24,5 +24,5 @@ export default async function EditCatalogItemPage({ params }: EditCatalogItemPag
     redirect(ROUTES.fsm.catalogItems.view(id));
   }
 
-  return <CatalogItemForm mode="edit" item={await catalogItemAccess.get(id)} />;
+  return <CatalogItemForm item={await catalogItemAccess.get(id)} />;
 }

@@ -24,5 +24,5 @@ export default async function EditChecklistPage({ params }: EditChecklistPagePro
     redirect(ROUTES.fsm.checklists.view(id));
   }
 
-  return <ChecklistForm mode="edit" checklist={await checklistAccess.get(id)} />;
+  return <ChecklistForm checklist={await checklistAccess.get(id)} />;
 }

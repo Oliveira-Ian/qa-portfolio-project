@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { ProfileForm } from '@/components/profiles/profile-form';
 import { ROUTES } from '@/lib/navigation/routes';
 import { can } from '@/lib/permissions';
-import { saveProfileAction } from '../../_actions/profile-actions';
+import { FsmProfileForm } from '../../_components/profile-form';
 import { profileAccess } from '../../_data-access/profile-access';
 
 interface EditProfilePageProps {
@@ -30,13 +29,5 @@ export default async function EditProfilePage({ params }: EditProfilePageProps) 
     profileAccess.permissions(),
   ]);
 
-  return (
-    <ProfileForm
-      product="FSM"
-      mode="edit"
-      profile={profile}
-      permissions={permissions}
-      saveAction={saveProfileAction}
-    />
-  );
+  return <FsmProfileForm profile={profile} permissions={permissions} />;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, X } from 'lucide-react';
 import { useFormContext } from 'react-hook-form';
 import {
   PRODUCT_LABELS,
@@ -22,6 +23,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n/provider';
 import type { MessageKey } from '@/lib/i18n/translate';
+import { cn } from '@/lib/utils';
 
 interface ProfileFormFieldsProps {
   /** Whose profile this is: the matrix shows that product's catalog only. */
@@ -105,9 +107,62 @@ function isMatrixAction(action: string): action is MatrixAction {
  * says who may edit profiles at all — doesn't fit a cell and is listed below the
  * matrix on its own, rather than being squeezed under a column it doesn't mean.
  */
-function PermissionsField({ product, permissions, disabled }: ProfileFormFieldsProps) {
+function PermissionsField({ product, permissions, disabled = false }: ProfileFormFieldsProps) {
   const t = useT();
   const form = useFormContext<ProfileWriteInput>();
+
+  return (
+    <FormField
+      control={form.control}
+      name="permissionIds"
+      render={({ field }) => (
+        <FormItem>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <FormLabel data-testid="profile-form-label-permissions" className="text-lg">
+              {t('accessControl.profiles.form.permissions')}
+            </FormLabel>
+            <p className="text-[13px] text-text-3">
+              {t('accessControl.profiles.form.permissionsNote', {
+                product: PRODUCT_LABELS[product],
+              })}
+            </p>
+          </div>
+          <PermissionMatrix
+            permissions={permissions}
+            selected={field.value}
+            onChange={field.onChange}
+            disabled={disabled}
+          />
+          <FormMessage data-testid="profile-form-error-permissions" />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/**
+ * The matrix itself, controlled: checkboxes with `onChange`, and without it
+ * marks — a view has no controls, not even disabled ones.
+ */
+export function PermissionMatrix({
+  permissions,
+  selected,
+  onChange,
+  disabled = false,
+  isSplit = false,
+}: {
+  permissions: PermissionDto[];
+  selected: number[];
+  onChange?: (ids: number[]) => void;
+  disabled?: boolean;
+  /**
+   * Oliveira FSM: the special permissions beside the matrix on a wide screen,
+   * and on a phone narrow columns that fit instead of a sideways scroll.
+   */
+  isSplit?: boolean;
+}) {
+  const t = useT();
+  const compact = isSplit && 'max-sm:w-12 max-sm:px-0.5 max-sm:text-[11px]';
 
   const byResource = new Map<string, PermissionDto[]>();
 
@@ -130,127 +185,154 @@ function PermissionsField({ product, permissions, disabled }: ProfileFormFieldsP
     }))
     .filter(({ rows }) => rows.length > 0);
 
+  function toggle(permission: PermissionDto, checked: boolean) {
+    onChange?.(
+      checked ? [...selected, permission.id] : selected.filter((id) => id !== permission.id),
+    );
+  }
+
   return (
-    <FormField
-      control={form.control}
-      name="permissionIds"
-      render={({ field }) => {
-        function toggle(permission: PermissionDto, checked: boolean) {
-          field.onChange(
-            checked
-              ? [...field.value, permission.id]
-              : field.value.filter((id: number) => id !== permission.id),
-          );
-        }
-
-        return (
-          <FormItem>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-              <FormLabel data-testid="profile-form-label-permissions" className="text-lg">
-                {t('accessControl.profiles.form.permissions')}
-              </FormLabel>
-              <p className="text-[13px] text-text-3">
-                {t('accessControl.profiles.form.permissionsNote', {
-                  product: PRODUCT_LABELS[product],
-                })}
-              </p>
-            </div>
-
-            {/* On a phone the four action columns don't fit: the matrix scrolls sideways
+    <div
+      className={
+        isSplit ? 'grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'contents'
+      }
+    >
+      {/* On a phone the four action columns don't fit: the matrix scrolls sideways
                 inside its frame instead of being cut. */}
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <Table className="min-w-[30rem]" data-testid="profile-form-permission-matrix">
-                <TableHeader>
-                  <TableRow className="h-10 hover:bg-transparent">
-                    <TableHead>{t('accessControl.profiles.form.screen')}</TableHead>
-                    {MATRIX_ACTIONS.map((action) => (
-                      <TableHead key={action} className="w-24 text-center">
-                        {t(ACTION_LABEL[action])}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {groups.map(({ group, rows }) => (
-                    <GroupRows key={group} label={t(GROUP_LABEL[group])}>
-                      {rows.map(([resource, entries]) => {
-                        const screen = RESOURCE_LABEL[resource]
-                          ? t(RESOURCE_LABEL[resource])
-                          : resource;
+      <div
+        className={cn(
+          'rounded-xl border border-border',
+          isSplit ? 'min-w-0 overflow-hidden' : 'overflow-x-auto',
+        )}
+      >
+        <Table
+          className={isSplit ? undefined : 'min-w-[30rem]'}
+          data-testid="profile-form-permission-matrix"
+        >
+          <TableHeader>
+            <TableRow className="h-10 hover:bg-transparent">
+              <TableHead>{t('accessControl.profiles.form.screen')}</TableHead>
+              {MATRIX_ACTIONS.map((action) => (
+                <TableHead key={action} className={cn('w-24 text-center', compact)}>
+                  {t(ACTION_LABEL[action])}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {groups.map(({ group, rows }) => (
+              <GroupRows key={group} label={t(GROUP_LABEL[group])}>
+                {rows.map(([resource, entries]) => {
+                  const screen = RESOURCE_LABEL[resource] ? t(RESOURCE_LABEL[resource]) : resource;
+
+                  return (
+                    <TableRow key={resource}>
+                      <TableCell
+                        className={cn(
+                          'pl-6 font-medium text-foreground',
+                          isSplit && 'whitespace-normal max-sm:pl-3',
+                        )}
+                      >
+                        {screen}
+                      </TableCell>
+                      {MATRIX_ACTIONS.map((action) => {
+                        const permission = entries.find((entry) => entry.action === action);
 
                         return (
-                          <TableRow key={resource}>
-                            <TableCell className="pl-6 font-medium text-foreground">
-                              {screen}
-                            </TableCell>
-                            {MATRIX_ACTIONS.map((action) => {
-                              const permission = entries.find((entry) => entry.action === action);
-
-                              return (
-                                <TableCell key={action} className="text-center">
-                                  {permission ? (
-                                    <Checkbox
-                                      checked={field.value.includes(permission.id)}
-                                      disabled={disabled}
-                                      aria-label={t('accessControl.profiles.form.selectColumn', {
-                                        action: t(ACTION_LABEL[action]),
-                                        screen,
-                                      })}
-                                      data-testid={`profile-form-checkbox-permission-${permission.resource}-${permission.action}`}
-                                      onCheckedChange={(checked) =>
-                                        toggle(permission, checked === true)
-                                      }
-                                    />
-                                  ) : (
-                                    <span aria-hidden="true" className="text-text-disabled">
-                                      —
-                                    </span>
-                                  )}
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
+                          <TableCell key={action} className={cn('text-center', compact)}>
+                            {permission && !onChange ? (
+                              <PermissionMark
+                                isGranted={selected.includes(permission.id)}
+                                testId={`profile-record-permission-${permission.resource}-${permission.action}`}
+                              />
+                            ) : permission ? (
+                              <Checkbox
+                                className={cn(isSplit && 'mx-auto')}
+                                checked={selected.includes(permission.id)}
+                                disabled={disabled}
+                                aria-label={t('accessControl.profiles.form.selectColumn', {
+                                  action: t(ACTION_LABEL[action]),
+                                  screen,
+                                })}
+                                data-testid={`profile-form-checkbox-permission-${permission.resource}-${permission.action}`}
+                                onCheckedChange={(checked) => toggle(permission, checked === true)}
+                              />
+                            ) : (
+                              <span aria-hidden="true" className="text-text-disabled">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
                         );
                       })}
-                    </GroupRows>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                    </TableRow>
+                  );
+                })}
+              </GroupRows>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
-            {special.length > 0 ? (
-              <div className="mt-6">
-                <h3 className="mb-2 text-base">{t('accessControl.profiles.form.special')}</h3>
-                <div className="flex flex-col gap-1">
-                  {special.map((permission) => {
-                    const key = `${permission.resource}:${permission.action}`;
+      {special.length > 0 ? (
+        <div className={isSplit ? 'min-w-0' : 'mt-6'}>
+          <h3 className="mb-2 text-base">{t('accessControl.profiles.form.special')}</h3>
+          <div className="flex flex-col gap-1">
+            {special.map((permission) => {
+              const key = `${permission.resource}:${permission.action}`;
 
-                    return (
-                      <label
-                        key={permission.id}
-                        className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-foreground"
-                      >
-                        <Checkbox
-                          checked={field.value.includes(permission.id)}
-                          disabled={disabled}
-                          data-testid={`profile-form-checkbox-permission-${permission.resource}-${permission.action}`}
-                          onCheckedChange={(checked) => toggle(permission, checked === true)}
-                        />
-                        {PERMISSION_LABEL[key]
-                          ? t(PERMISSION_LABEL[key])
-                          : (permission.label ?? key)}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
+              const name = PERMISSION_LABEL[key]
+                ? t(PERMISSION_LABEL[key])
+                : (permission.label ?? key);
 
-            <FormMessage data-testid="profile-form-error-permissions" />
-          </FormItem>
-        );
-      }}
-    />
+              if (!onChange) {
+                return (
+                  <span key={permission.id} className="flex items-center gap-2.5 py-1 text-sm">
+                    <PermissionMark
+                      isGranted={selected.includes(permission.id)}
+                      testId={`profile-record-permission-${permission.resource}-${permission.action}`}
+                    />
+                    {name}
+                  </span>
+                );
+              }
+
+              return (
+                <label
+                  key={permission.id}
+                  className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-foreground"
+                >
+                  <Checkbox
+                    checked={selected.includes(permission.id)}
+                    disabled={disabled}
+                    data-testid={`profile-form-checkbox-permission-${permission.resource}-${permission.action}`}
+                    onCheckedChange={(checked) => toggle(permission, checked === true)}
+                  />
+                  {name}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PermissionMark({ isGranted, testId }: { isGranted: boolean; testId: string }) {
+  const t = useT();
+  const Icon = isGranted ? Check : X;
+
+  return (
+    <span className="inline-flex align-middle" data-testid={testId} data-granted={isGranted}>
+      <Icon
+        aria-hidden="true"
+        className={cn(isGranted ? 'size-[18px] text-success' : 'size-4 text-text-muted')}
+      />
+      <span className="sr-only">
+        {t(isGranted ? 'fsmUi.profile.allowed' : 'fsmUi.profile.notAllowed')}
+      </span>
+    </span>
   );
 }
 

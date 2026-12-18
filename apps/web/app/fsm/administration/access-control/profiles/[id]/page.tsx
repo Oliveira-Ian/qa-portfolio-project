@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { ProfileForm } from '@/components/profiles/profile-form';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can } from '@/lib/permissions';
+import { FsmProfileRecord } from '../_components/profile-record';
 import { profileAccess } from '../_data-access/profile-access';
 
 interface ProfilePageProps {
@@ -27,5 +27,5 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
     profileAccess.permissions(),
   ]);
 
-  return <ProfileForm product="FSM" mode="view" profile={profile} permissions={permissions} />;
+  return <FsmProfileRecord profile={profile} permissions={permissions} />;
 }

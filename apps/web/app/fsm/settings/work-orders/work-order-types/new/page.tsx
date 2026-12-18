@@ -17,5 +17,5 @@ export default async function NewWorkOrderTypePage() {
     redirect(ROUTES.fsm.workOrderTypes.list);
   }
 
-  return <WorkOrderTypeForm mode="create" checklists={await getTypeChecklists()} />;
+  return <WorkOrderTypeForm checklists={await getTypeChecklists()} />;
 }

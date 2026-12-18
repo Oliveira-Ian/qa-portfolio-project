@@ -40,6 +40,10 @@ interface RepeatableCardsProps<TValues extends FieldValues, TName extends ArrayP
   labels: RepeatableCardsLabels;
   disabled?: boolean;
   testIdPrefix: string;
+  /** Left of each card's title: the FSM's icon tile. */
+  itemIcon?: React.ReactNode;
+  /** Extra classes on each card — the FSM gives each one a section card's look. */
+  itemClassName?: string;
 }
 
 /**
@@ -59,6 +63,8 @@ export function RepeatableCards<TValues extends FieldValues, TName extends Array
   labels,
   disabled = false,
   testIdPrefix,
+  itemIcon,
+  itemClassName,
 }: RepeatableCardsProps<TValues, TName>) {
   const form = useFormContext<TValues>();
   const { fields, append, remove } = useFieldArray({ control: form.control, name });
@@ -110,11 +116,13 @@ export function RepeatableCards<TValues extends FieldValues, TName extends Array
             className={cn(
               'grid min-w-0 gap-5 rounded-lg border bg-surface p-5 max-sm:p-4',
               isPrimary ? 'border-primary/40' : 'border-border',
+              itemClassName,
             )}
             data-testid={`${testIdPrefix}-item-${index}`}
           >
             <legend className="sr-only">{title}</legend>
             <div className="flex flex-wrap items-center gap-2">
+              {itemIcon}
               <h3 className="mr-auto truncate text-sm font-semibold" aria-hidden="true">
                 {title}
               </h3>

@@ -87,6 +87,10 @@ export const ROUTES = {
       view: (id: number) => `/fsm/administration/access-control/profiles/${id}`,
       edit: (id: number) => `/fsm/administration/access-control/profiles/${id}/edit`,
     },
-    users: { list: '/fsm/administration/access-control/users' },
+    users: {
+      list: '/fsm/administration/access-control/users',
+      view: (id: number) => `/fsm/administration/access-control/users/${id}`,
+      edit: (id: number) => `/fsm/administration/access-control/users/${id}/edit`,
+    },
   },
 } as const;

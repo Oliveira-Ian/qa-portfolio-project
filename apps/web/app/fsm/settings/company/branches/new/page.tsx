@@ -16,5 +16,5 @@ export default async function NewBranchPage() {
     redirect(ROUTES.fsm.branches.list);
   }
 
-  return <BranchForm mode="create" />;
+  return <BranchForm />;
 }
