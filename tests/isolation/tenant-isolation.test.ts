@@ -71,7 +71,7 @@ describe('through the API client: a company sees only its own rows', () => {
       await expect(
         personRepository.update(otherId, { name: 'taken over', types: ['CLIENT'] }),
       ).rejects.toBeInstanceOf(NotFoundError);
-      await expect(personRepository.delete(otherId)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(personRepository.deleteMany([otherId])).rejects.toBeInstanceOf(NotFoundError);
     });
 
     const untouched = await admin.person.findUniqueOrThrow({ where: { id: otherId } });

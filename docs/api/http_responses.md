@@ -257,9 +257,17 @@ see `docs/product/domain.md`) or `EMPLOYEE` doesn't need a document to exist.
 `"At least one type is required"`, `"Document is required"`, `"Document type is required"`,
 `"Invalid document format"` (CPF must have 11 digits, CNPJ 14), `"Invalid email"`, `"Invalid birth date"`.
 
-**409** `{ "success": false, "error": "A person with this document already exists" }` — `(documentType, document)` is unique. People without a document never collide. (It used to answer a bare 500.)
+**409** `{ "success": false, "error": "A person with this document already exists" }` — `(documentType, document)` is unique. People without a document never collide. (It used to answer a bare 500.) When the document belongs to someone only Oliveira FSM uses, the error is `"This document is already registered in Oliveira FSM"` and `POST /api/persons/link` can use that record.
 
 > Person validation did not exist in the legacy Express API (only the frontend validated it). It was added during the Fastify migration as a single Zod schema shared with the frontend (`packages/schemas`) — see `docs/index.md`.
+
+### POST /api/persons/link
+Requires `person:create`. Brings someone another product registered into the ERP, found by document,
+without changing their record. Body: `{ "documentType", "document", "types": [at least one] }`.
+`POST /api/fsm/customers/link` (`customer:create`) is its FSM counterpart, without `types`.
+
+**Success Response (200):** `{ "success": true, "data": { "id": "string" } }`
+**Error Responses:** **404** `"Person not found"`; **409** `"A person with this document already exists"` when this product already has them.
 
 ### PUT /api/persons/:id
 Requires `person:edit`. Same body and validation as `POST /api/persons` — this is a full replace, not a patch.
@@ -268,7 +276,9 @@ Requires `person:edit`. Same body and validation as `POST /api/persons` — this
 **Error Responses:** **404** `{ "success": false, "error": "Person not found" }` for an unknown id (previously a bare 500); **409** `"A person with this document already exists"` when the new document belongs to someone else.
 
 ### DELETE /api/persons/:id
-Requires `person:delete`.
+Requires `person:delete`. Removes the person from the ERP only (ADR 0013, addendum of 2026-12-18): a
+customer of Oliveira FSM stays there, and a member linked to the record keeps their login.
+`DELETE /api/persons` with `{ "ids": [] }` does the same for several, all or nothing.
 
 **Success Response (200):** `{ "success": true, "data": { "message": "Person deleted successfully" } }`
 **Error Responses:** **404** `{ "success": false, "error": "Person not found" }` for an unknown id (previously a bare 500).
@@ -415,7 +425,7 @@ Every route also attaches its Zod schema to Fastify purely as **OpenAPI document
 
 ## Rate limiting
 
-`@fastify/rate-limit` (`apps/api/src/app.ts`) caps every route at 100 requests/minute per IP by default. `POST /api/auth/login` and `POST /api/auth/register` override that to 5/minute — bcrypt makes each login attempt costly enough on its own (`apps/api/src/modules/auth/password.ts`) that this is as much a CPU-exhaustion guard as a brute-force one. `GET /health` opts out entirely (`config: { rateLimit: false }`), since a liveness probe hitting it every few seconds shouldn't share a bucket with real traffic from the same IP. A request over the limit answers **429** with `@fastify/rate-limit`'s own body, outside the `{ success, error }` envelope — same category of infrastructure-level response as CORS, not a domain error `error-handler.ts` decides.
+`@fastify/rate-limit` (`apps/api/src/app.ts`) caps every route at 100 requests/minute per session by default (per IP without one). `POST /api/auth/login` and `POST /api/auth/register` override that to 5/minute — bcrypt makes each login attempt costly enough on its own (`apps/api/src/modules/auth/password.ts`) that this is as much a CPU-exhaustion guard as a brute-force one. `GET /health` opts out entirely (`config: { rateLimit: false }`), since a liveness probe hitting it every few seconds shouldn't share a bucket with real traffic from the same IP. A request over the limit answers **429** with `@fastify/rate-limit`'s own body, outside the `{ success, error }` envelope — same category of infrastructure-level response as CORS, not a domain error `error-handler.ts` decides.
 
 ## Security headers
 

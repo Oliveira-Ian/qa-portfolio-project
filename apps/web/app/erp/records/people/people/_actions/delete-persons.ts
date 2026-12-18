@@ -11,9 +11,8 @@ import { requireSession } from '@/lib/session';
  * records at once. One request to `DELETE /api/persons`, which runs the
  * whole batch inside a single Prisma transaction: either every id is
  * deleted or none are, so a mid-batch failure (e.g. one of the selected
- * people still has a linked access account) never leaves the table in a
- * state where some rows are gone and others aren't with no way to tell
- * which.
+ * people no longer exists) never leaves the table in a state where some
+ * rows are gone and others aren't with no way to tell which.
  */
 export async function deletePersonsAction(ids: string[]): Promise<ActionResult> {
   const { token } = await requireSession();

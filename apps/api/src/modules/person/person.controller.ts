@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   personCreateSchema,
   personDeleteManySchema,
+  personLinkSchema,
   personListQuerySchema,
   personUpdateSchema,
 } from '@oliveira/schemas';
@@ -31,6 +32,12 @@ export const personController = {
     await personService.create(input);
 
     return sendSuccess(reply, 201, message('Person created successfully'));
+  },
+
+  async link(request: FastifyRequest, reply: FastifyReply) {
+    const id = await personService.link(parseOrThrow(personLinkSchema, request.body));
+
+    return sendSuccess(reply, 200, { id });
   },
 
   async update(request: FastifyRequest<WithId>, reply: FastifyReply) {

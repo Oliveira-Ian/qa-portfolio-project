@@ -17,6 +17,7 @@ import { IconTile, NewBadge, OptionalBadge } from '@/components/fsm/record-layou
 import { initialsOf } from '@/components/fsm/person-chip';
 import { Pill } from '@/components/fsm/status-pill';
 import { PersonFormFields } from '@/components/people/person-form-fields';
+import { useExistingRecordOffer } from '@/components/people/use-existing-record-offer';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -31,7 +32,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n/provider';
 import { ROUTES } from '@/lib/navigation/routes';
 import { cn } from '@/lib/utils';
-import { saveCustomerAction } from '../_actions/customer-actions';
+import { linkCustomerAction, saveCustomerAction } from '../_actions/customer-actions';
 
 type EditTab = 'details' | 'sites' | 'contacts';
 
@@ -74,10 +75,13 @@ const routes = ROUTES.fsm.customers;
 export function CustomerForm({ customer, branches }: CustomerFormProps) {
   const t = useT();
   const [tab, setTab] = useState<EditTab>('details');
+  const existingRecord = useExistingRecordOffer(linkCustomerAction, routes.edit);
   const { form, isPending, onSubmit } = useEntityForm<CustomerFormValues>(
     zodResolver(customerFormSchema) as Resolver<CustomerFormValues, unknown, CustomerFormValues>,
     customer ? customerToFormValues(customer) : emptyCustomerFormValues,
-    (values) => saveCustomerAction(values, customer?.id),
+    customer
+      ? (values) => saveCustomerAction(values, customer.id)
+      : existingRecord.offering(saveCustomerAction),
     {
       message: t(customer ? 'fsm.customers.form.updated' : 'fsm.customers.form.created'),
       href: (id) => (id ? routes.view(id) : routes.list),
@@ -343,6 +347,7 @@ export function CustomerForm({ customer, branches }: CustomerFormProps) {
           </div>
         </div>
       </form>
+      {existingRecord.dialog}
     </Form>
   );
 }

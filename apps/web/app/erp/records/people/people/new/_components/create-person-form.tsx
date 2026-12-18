@@ -5,16 +5,18 @@ import { emptyPersonFormValues, personFormSchema } from '@oliveira/schemas';
 import { FormCard, FormCardActions, FormCardHeader } from '@/components/forms/form-card';
 import { useEntityForm } from '@/components/forms/use-entity-form';
 import { PersonFormFields } from '@/components/people/person-form-fields';
+import { useExistingRecordOffer } from '@/components/people/use-existing-record-offer';
 import { useT } from '@/lib/i18n/provider';
 import { ROUTES } from '@/lib/navigation/routes';
-import { createPersonAction } from '../_actions/create-person';
+import { createPersonAction, linkPersonAction } from '../_actions/create-person';
 
 export function CreatePersonForm() {
   const t = useT();
+  const existingRecord = useExistingRecordOffer(linkPersonAction, ROUTES.people.edit);
   const { form, isPending, onSubmit } = useEntityForm(
     zodResolver(personFormSchema),
     emptyPersonFormValues,
-    createPersonAction,
+    existingRecord.offering(createPersonAction),
     { message: t('api.done.personCreated'), href: ROUTES.people.list },
   );
 
@@ -43,6 +45,7 @@ export function CreatePersonForm() {
       }
     >
       <PersonFormFields />
+      {existingRecord.dialog}
     </FormCard>
   );
 }

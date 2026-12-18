@@ -332,8 +332,8 @@ model Membership {
   role      MembershipRole   @default(MEMBER)
   status    MembershipStatus @default(ACTIVE)
   /// This member's record in the company's registry, when there is one —
-  /// optional and per company (docs/adr/0013). `Restrict`: deleting the person
-  /// behind a login is refused rather than silently unlinking it.
+  /// optional and per company (docs/adr/0013). `Restrict`: whoever deletes the
+  /// person clears the link first, on purpose; the login keeps working.
   personId  String?
   person    Person?          @relation(fields: [companyId, personId], references: [companyId, id], onDelete: Restrict)
   createdAt DateTime         @default(now())

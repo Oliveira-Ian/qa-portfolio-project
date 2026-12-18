@@ -3,6 +3,7 @@ import type {
   PaginatedResult,
   Person,
   PersonCreateInput,
+  PersonLinkInput,
   PersonListQuery,
   PersonSummaryDto,
 } from '@oliveira/schemas';
@@ -163,6 +164,12 @@ export const personService = {
     return toPersonDto(row, true);
   },
 
+  async link(input: PersonLinkInput): Promise<string> {
+    const id = await personRepository.link(input);
+    recordPersonChange('create');
+    return id;
+  },
+
   async update(id: string, input: PersonCreateInput): Promise<Person> {
     const row = await personRepository.update(id, toPersonWriteData(input), listsOf(input));
     recordPersonChange('update');
@@ -170,7 +177,7 @@ export const personService = {
   },
 
   async remove(id: string): Promise<void> {
-    await personRepository.delete(id);
+    await personRepository.deleteMany([id]);
     recordPersonChange('delete');
   },
 

@@ -130,6 +130,11 @@ const productVars = (match: RegExpMatchArray): TranslateVars => ({ product: matc
 const countVars = (match: RegExpMatchArray): TranslateVars => ({ count: Number(match[1]) });
 
 const PATTERNS: readonly MessagePattern[] = [
+  {
+    pattern: /^This document is already registered in (.+)$/,
+    key: 'api.guard.documentRegisteredElsewhere',
+    vars: productVars,
+  },
   { pattern: /^No access to (.+)$/, key: 'api.access.noAccess', vars: productVars },
   {
     pattern: /^This account has no access to (.+)$/,

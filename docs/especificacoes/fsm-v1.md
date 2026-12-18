@@ -17,7 +17,8 @@ what and when — with the operation visible at a glance.
    Foundation data, managed in the FSM at `/fsm/settings/company/branches` with `branch:*`.
 2. **Customers** (`/fsm/records/customers/customers`) — a `Customer` over a `Person` of the company,
    with any number of typed addresses (one primary) and contact people. The FSM never sets the ERP's
-   `Person.types`; a person the ERP also uses stays when the customer is deleted.
+   `Person.types`; a person the ERP also uses stays when the customer is deleted, and the reverse
+   (ADR 0013, addendum of 2026-12-18). A document the ERP already registered offers that record.
 3. **Equipment** (`/fsm/records/customers/equipment`) — a customer's, installed at one of the
    customer's addresses plus an exact spot; tag unique in the company. Its sheet shows its service
    history.
