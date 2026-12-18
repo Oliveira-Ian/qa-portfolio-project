@@ -13,6 +13,10 @@ interface DateTimeFieldProps {
   datePlaceholder?: string;
   timeLabel: string;
   className?: string;
+  /** Set by `FormControl`: both boxes show the error, the label names the date. */
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: React.AriaAttributes['aria-invalid'];
   'data-testid'?: string;
 }
 
@@ -31,7 +35,9 @@ export function DateTimeField({
   datePlaceholder,
   timeLabel,
   className,
+  'aria-invalid': invalid,
   'data-testid': testId,
+  ...field
 }: DateTimeFieldProps) {
   const [date = '', time = ''] = value ? value.split('T') : [];
   // What is being typed in the time box, until it is a whole time.
@@ -46,6 +52,8 @@ export function DateTimeField({
           onChange(next ? `${next}T${time || '08:00'}` : '');
         }}
         disabled={disabled}
+        {...field}
+        aria-invalid={invalid}
         {...(datePlaceholder ? { placeholder: datePlaceholder } : {})}
         {...(testId ? { 'data-testid': `${testId}-date` } : {})}
       />
@@ -62,6 +70,7 @@ export function DateTimeField({
         onBlur={() => setDraft(null)}
         disabled={disabled || !date}
         aria-label={timeLabel}
+        aria-invalid={invalid}
         {...(testId ? { 'data-testid': `${testId}-time` } : {})}
       />
     </div>
