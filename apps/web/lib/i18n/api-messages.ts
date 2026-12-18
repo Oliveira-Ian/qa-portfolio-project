@@ -92,11 +92,16 @@ const EXACT: Record<string, MessageKey> = {
   'Unit is required': 'api.validation.unitRequired',
   'Invalid price': 'api.validation.invalidPrice',
   'Invalid date': 'api.validation.invalidDate',
+  'Invalid duration': 'api.validation.invalidDuration',
+  'Invalid interval': 'api.validation.invalidInterval',
+  'Invalid time': 'api.validation.invalidTime',
   'Work order not found': 'api.notFound.workOrder',
   'Item not found': 'api.notFound.workOrderItem',
   'A completed or cancelled work order cannot be changed': 'api.guard.workOrderFinal',
   'The customer cannot change once the work has started': 'api.guard.workOrderCustomerLocked',
   "The equipment must be one of the customer's": 'api.guard.workOrderEquipment',
+  "The contact must be one of the customer's contacts": 'api.guard.workOrderContact',
+  'This type of work order needs the equipment': 'api.guard.workOrderNeedsEquipment',
   'The technician must have the FSM and permission to execute work orders':
     'api.guard.workOrderTechnician',
   'Materials and services are recorded while the work is in progress':
