@@ -3,7 +3,7 @@ import { formatWorkOrderNumber } from '@oliveira/schemas';
 import { NoPermission } from '@/components/platform/no-permission';
 import { can, getMe } from '@/lib/permissions';
 import { WorkOrderRecord, type WorkOrderTab } from '../_components/work-order-record';
-import { getWorkOrder } from '../_data-access/work-order-access';
+import { getChecklistChoices, getWorkOrder } from '../_data-access/work-order-access';
 
 interface WorkOrderPageProps {
   params: Promise<{ id: string }>;
@@ -19,7 +19,7 @@ async function canRead(): Promise<boolean> {
   return view || execute;
 }
 
-const TABS: readonly WorkOrderTab[] = ['overview', 'execution', 'history'];
+const TABS: readonly WorkOrderTab[] = ['overview', 'execution', 'checklist', 'photos', 'history'];
 
 export async function generateMetadata({ params }: WorkOrderPageProps): Promise<Metadata> {
   if (!(await canRead())) {
@@ -55,6 +55,7 @@ export default async function WorkOrderPage({ params, searchParams }: WorkOrderP
     <WorkOrderRecord
       workOrder={workOrder}
       tab={tab}
+      checklistChoices={tab === 'checklist' && canEdit ? await getChecklistChoices() : null}
       now={new Date().toISOString()}
       abilities={{
         canEdit,

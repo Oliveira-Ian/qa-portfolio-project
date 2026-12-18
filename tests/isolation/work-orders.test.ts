@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { emptyAddressFormValues } from '@oliveira/schemas';
+import { emptyAddressFormValues, emptyWorkOrderTypeFormValues } from '@oliveira/schemas';
 import { prisma } from '../../apps/api/src/config/prisma.js';
 import { customerService } from '../../apps/api/src/modules/fsm/customer/customer.module.js';
 import {
@@ -84,9 +84,8 @@ async function seedCompany(companyId: string) {
       contacts: [],
     });
     const type = await workOrderTypeService.create({
+      ...emptyWorkOrderTypeFormValues,
       name: 'Visit',
-      description: '',
-      active: true,
     });
 
     return { customerId: customer.id, typeId: type.id };

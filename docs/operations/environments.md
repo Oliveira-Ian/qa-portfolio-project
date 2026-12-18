@@ -55,6 +55,14 @@ The isolation tests never touch `oliveira_erp`: their global setup refuses to re
 whose name does not end in `_test`. Future automated suites (API, E2E) follow the same rule — a
 database of their own with deterministic data, never the development or demo one.
 
+## Photos and signatures
+
+The FSM's files are on disk, not in the database: `STORAGE_DIR` (read by the API; default
+`apps/api/storage`, git-ignored; the `storage-data` volume in Compose), one folder per company. A
+backup of an environment therefore needs **both** the database and this folder. The demo reset
+deletes the demo company's folder; set `STORAGE_DIR` in `prisma/.env` too when the API's is not the
+default.
+
 ## The public demo
 
 The portfolio's demo is the product itself, run against a fictional company — **Oliveira Demo

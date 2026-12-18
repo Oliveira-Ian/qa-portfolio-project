@@ -1,6 +1,7 @@
 import type { Messages } from './en';
 import { erpPtBR } from './erp';
 import { fsmPtBR } from './fsm';
+import { fsmProofPtBR } from './fsm-proof';
 import { fsmUiPtBR } from './fsm-ui';
 import { tablePtBR } from './table';
 
@@ -194,6 +195,7 @@ export const ptBR: Messages = {
       productsServices: 'Produtos e serviços',
       settings: 'Configurações',
       workOrderTypes: 'Tipos de OS',
+      checklists: 'Checklists',
       company: 'Empresa',
       branches: 'Filiais',
       access: 'Acesso',
@@ -577,6 +579,7 @@ export const ptBR: Messages = {
 
   fsm: fsmPtBR,
   fsmUi: fsmUiPtBR,
+  fsmProof: fsmProofPtBR,
 
   errors: {
     boundary: {
@@ -604,6 +607,18 @@ export const ptBR: Messages = {
       malformedResponse: 'O servidor enviou uma resposta que o aplicativo não conseguiu ler.',
     },
     validation: {
+      checklistItemRequired: 'Escreva o item',
+      checklistItemsRequired: 'Adicione pelo menos um item',
+      checklistItemsLimit: 'Itens demais',
+      checklistOptions: 'Escreva pelo menos duas opções, uma por linha',
+      checklistRange: 'O máximo não pode ser menor que o mínimo',
+      invalidNumber: 'Número inválido',
+      invalidAnswer: 'Resposta inválida',
+      signerRequired: 'Escreva o nome de quem assina',
+      signatureRequired: 'Falta a assinatura',
+      signatureTooLarge: 'A assinatura é grande demais',
+      invalidSignature: 'Assinatura inválida',
+      invalidPhoto: 'Envie uma imagem JPEG ou PNG',
       nameRequired: 'O nome é obrigatório',
       contactNameRequired: 'O nome do contato é obrigatório',
       typeRequired: 'Informe ao menos um tipo',
@@ -665,6 +680,10 @@ export const ptBR: Messages = {
       multipleCompanies: 'Esta conta pertence a mais de uma empresa',
     },
     notFound: {
+      checklist: 'Checklist não encontrado',
+      photo: 'Foto não encontrada',
+      signature: 'Assinatura não encontrada',
+      file: 'Arquivo não encontrado',
       member: 'Membro não encontrado',
       account: 'Conta não encontrada',
       company: 'Empresa não encontrada',
@@ -680,6 +699,16 @@ export const ptBR: Messages = {
       workOrderItem: 'Item não encontrado',
     },
     guard: {
+      checklistNameTaken: 'Já existe um checklist com este nome',
+      checklistInUse: 'Este checklist é usado por um tipo de OS. Inative-o em vez de excluir.',
+      checklistAnswered: 'O checklist já tem respostas e não pode ser trocado',
+      proofLocked: 'Checklist, fotos e assinatura são registrados com a OS em andamento',
+      workOrderPhotoLimit: 'Esta OS atingiu o limite de fotos',
+      equipmentPhotoLimit: 'Este equipamento atingiu o limite de fotos',
+      completeAnswers: 'Responda os itens obrigatórios do checklist antes de concluir',
+      completeItemPhotos: 'Anexe as fotos pedidas pelo checklist antes de concluir',
+      completePhoto: 'Anexe pelo menos uma foto antes de concluir',
+      completeSignature: 'Colete a assinatura do cliente antes de concluir',
       lastCompanyAdmin: 'A empresa precisa manter pelo menos um administrador',
       demoLocked:
         'A conta demo não pode ser alterada — ela fica como está para o próximo visitante.',
@@ -713,6 +742,8 @@ export const ptBR: Messages = {
       workOrderItemsLocked: 'Materiais e serviços são registrados com a OS em andamento',
     },
     done: {
+      photoRemoved: 'Foto removida',
+      checklistsDeleted: '{count, plural, one {Checklist excluído} other {# checklists excluídos}}',
       personCreated: 'Pessoa criada com sucesso',
       personUpdated: 'Pessoa atualizada com sucesso',
       personDeleted: 'Pessoa excluída',

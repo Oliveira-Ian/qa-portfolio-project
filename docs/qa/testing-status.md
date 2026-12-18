@@ -11,7 +11,8 @@ build" below).
 - `tests/unit/fsm/` (Vitest, asked for by the product owner on 2026-12-18) — the regression suite of
   Oliveira FSM's rules: the status machine, every write schema, São Paulo's time zone, who sees and
   works on a work order, when it is overdue, the next preventive, formatting in both languages, record
-  → form conversions, and that refusals exist in Portuguese. `tests/unit/person-usage.test.ts`
+  → form conversions, what a checklist answer accepts, what blocks completing a work order, which files
+  are photos, and that refusals exist in Portuguese. `tests/unit/person-usage.test.ts`
   covers what the ERP and the FSM each do with a shared person. No browser, server or database: screens,
   routes and queries are **not** covered — that is the API/E2E phase below. A new FSM rule goes in a
   `*.rules.ts` module or `packages/schemas`, where this suite can reach it.

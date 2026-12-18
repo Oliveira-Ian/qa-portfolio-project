@@ -9,6 +9,7 @@
  */
 import { erpEn } from './erp';
 import { fsmEn } from './fsm';
+import { fsmProofEn } from './fsm-proof';
 import { fsmUiEn } from './fsm-ui';
 import { tableEn } from './table';
 
@@ -201,6 +202,7 @@ export const en = {
       productsServices: 'Products & services',
       settings: 'Settings',
       workOrderTypes: 'Work order types',
+      checklists: 'Checklists',
       company: 'Company',
       branches: 'Branches',
       access: 'Access',
@@ -583,6 +585,7 @@ export const en = {
 
   fsm: fsmEn,
   fsmUi: fsmUiEn,
+  fsmProof: fsmProofEn,
 
   errors: {
     boundary: {
@@ -615,6 +618,18 @@ export const en = {
       malformedResponse: 'The server sent a response this app could not read.',
     },
     validation: {
+      checklistItemRequired: 'Write the item',
+      checklistItemsRequired: 'Add at least one item',
+      checklistItemsLimit: 'Too many items',
+      checklistOptions: 'Write at least two options, one per line',
+      checklistRange: 'The maximum cannot be below the minimum',
+      invalidNumber: 'Invalid number',
+      invalidAnswer: 'Invalid answer',
+      signerRequired: 'Write the name of who signs',
+      signatureRequired: 'The signature is missing',
+      signatureTooLarge: 'The signature is too large',
+      invalidSignature: 'Invalid signature',
+      invalidPhoto: 'Send a JPEG or PNG image',
       nameRequired: 'Name is required',
       contactNameRequired: 'Contact name is required',
       typeRequired: 'At least one type is required',
@@ -675,6 +690,10 @@ export const en = {
       multipleCompanies: 'This account belongs to more than one company',
     },
     notFound: {
+      checklist: 'Checklist not found',
+      photo: 'Photo not found',
+      signature: 'Signature not found',
+      file: 'File not found',
       member: 'Member not found',
       account: 'Account not found',
       company: 'Company not found',
@@ -690,6 +709,16 @@ export const en = {
       workOrderItem: 'Item not found',
     },
     guard: {
+      checklistNameTaken: 'A checklist with this name already exists',
+      checklistInUse: 'This checklist is used by a work order type. Deactivate it instead.',
+      checklistAnswered: 'The checklist already has answers and cannot be replaced',
+      proofLocked: 'Checklist, photos and signature are recorded while the work is in progress',
+      workOrderPhotoLimit: 'This work order has reached its photo limit',
+      equipmentPhotoLimit: 'This equipment has reached its photo limit',
+      completeAnswers: 'Answer the required checklist items before completing',
+      completeItemPhotos: 'Attach the photos the checklist asks for before completing',
+      completePhoto: 'Attach at least one photo before completing',
+      completeSignature: "Collect the customer's signature before completing",
       lastCompanyAdmin: 'The company must keep at least one administrator',
       demoLocked: 'The demo account cannot be changed — it stays as it is for the next visitor.',
       lastProfileManager: 'At least one member must keep the ability to manage profiles',
@@ -720,6 +749,8 @@ export const en = {
       workOrderItemsLocked: 'Materials and services are recorded while the work is in progress',
     },
     done: {
+      photoRemoved: 'Photo removed',
+      checklistsDeleted: '{count, plural, one {Checklist deleted} other {# checklists deleted}}',
       personCreated: 'Person created successfully',
       personUpdated: 'Person updated successfully',
       personDeleted: 'Person deleted',

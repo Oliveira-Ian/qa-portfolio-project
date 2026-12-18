@@ -26,7 +26,10 @@ export function WorkOrderLifecycle({ workOrder }: { workOrder: WorkOrderDto }) {
   const locale = useLocale();
   const { status } = workOrder;
   const scheduledEvent = workOrder.events.find(
-    (event) => event.type === 'STATUS_CHANGED' && event.toStatus === 'SCHEDULED',
+    // A work order can also be opened with its date and technician already set.
+    (event) =>
+      (event.type === 'STATUS_CHANGED' || event.type === 'CREATED') &&
+      event.toStatus === 'SCHEDULED',
   );
   const holdEvent = workOrder.events.find(
     (event) => event.type === 'STATUS_CHANGED' && event.toStatus === 'ON_HOLD',

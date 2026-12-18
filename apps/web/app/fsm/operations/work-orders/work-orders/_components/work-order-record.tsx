@@ -4,12 +4,16 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Camera,
   CheckCircle2,
   CirclePause,
   CirclePlay,
+  ClipboardCheck,
   ClipboardList,
+  FileText,
   History,
   LayoutGrid,
+  ListTodo,
   Pencil,
   Wrench,
   XCircle,
@@ -18,13 +22,16 @@ import {
 import { toast } from 'sonner';
 import {
   allowedTransitions,
+  completionBlockers,
   formatWorkOrderNumber,
   isFinalStatus,
+  type CompletionBlocker,
+  type PhotoDto,
   type WorkOrderDto,
   type WorkOrderItemDto,
   type WorkOrderStatus,
 } from '@oliveira/schemas';
-import { IconTile, RecordHeader, RecordTabs } from '@/components/fsm/record-layout';
+import { Hint, IconTile, RecordHeader, RecordTabs } from '@/components/fsm/record-layout';
 import { Pill, WorkOrderStatusPill } from '@/components/fsm/status-pill';
 import { PriorityBadge } from '@/components/fsm/work-order-badges';
 import {
@@ -48,14 +55,23 @@ import { ROUTES } from '@/lib/navigation/routes';
 import {
   addWorkOrderItemAction,
   addWorkOrderNoteAction,
+  addWorkOrderPhotoAction,
+  answerChecklistItemAction,
+  captionWorkOrderPhotoAction,
+  changeWorkOrderChecklistAction,
   changeWorkOrderStatusAction,
   removeWorkOrderItemAction,
+  removeWorkOrderPhotoAction,
+  signWorkOrderAction,
 } from '../_actions/work-order-actions';
 import { WorkOrderAside } from './work-order-aside';
+import { WorkOrderChecklist, type ChecklistChoice } from './work-order-checklist';
 import { WorkOrderExecution } from './work-order-execution';
 import { WorkOrderHistory } from './work-order-history';
 import { WorkOrderLifecycle } from './work-order-lifecycle';
 import { WorkOrderOverview } from './work-order-overview';
+import { WorkOrderPhotos } from './work-order-photos';
+import { WorkOrderSignature } from './work-order-signature';
 
 export interface WorkOrderAbilities {
   canEdit: boolean;
@@ -65,12 +81,22 @@ export interface WorkOrderAbilities {
   membershipId: string | null;
 }
 
-export type WorkOrderTab = 'overview' | 'execution' | 'history';
+export type WorkOrderTab = 'overview' | 'execution' | 'checklist' | 'photos' | 'history';
+
+/** Where each thing missing to complete the work order is done. */
+const BLOCKER_TAB: Record<CompletionBlocker, WorkOrderTab> = {
+  ANSWERS: 'checklist',
+  ITEM_PHOTOS: 'checklist',
+  PHOTO: 'photos',
+  SIGNATURE: 'execution',
+};
 
 interface WorkOrderRecordProps {
   workOrder: WorkOrderDto;
   abilities: WorkOrderAbilities;
   tab: WorkOrderTab;
+  /** The checklists this one may be given; `null` when the caller cannot change it. */
+  checklistChoices: ChecklistChoice[] | null;
   /** The server's clock, so relative times read the same on the server and in the browser. */
   now: string;
 }
@@ -80,11 +106,17 @@ type DialogKind = 'ON_HOLD' | 'CANCELLED' | 'COMPLETED';
 /**
  * A work order and the work on it (boards FSM-05a/b/c): the header with the
  * status actions the caller may take now (`allowedTransitions` — the same rule
- * the API applies), its progress, and three tabs — Overview, Execution,
- * History — beside the assignment panel. A technician runs their own work
- * orders from here; a manager follows and steers them.
+ * the API applies), its progress, and its tabs — Overview, Execution,
+ * Checklist, Photos, History — beside the assignment panel. A technician runs
+ * their own work orders from here; a manager follows and steers them.
  */
-export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRecordProps) {
+export function WorkOrderRecord({
+  workOrder,
+  abilities,
+  tab,
+  checklistChoices,
+  now,
+}: WorkOrderRecordProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -101,19 +133,26 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
     workOrder.assignee !== null,
   );
   const isFinal = isFinalStatus(workOrder.status);
-  const canRecordItems =
+  const canRecord =
     (workOrder.status === 'IN_PROGRESS' || workOrder.status === 'ON_HOLD') &&
     (abilities.canEdit || isExecutingAssignee);
   const canNote =
     !isFinal && (abilities.canEdit || abilities.canChangeStatus || isExecutingAssignee);
   const base = ROUTES.fsm.workOrders.view(workOrder.id);
+  const blockers = completionBlockers({
+    rules: workOrder.typeRules,
+    checklist: workOrder.checklist?.items ?? [],
+    photos: workOrder.photos,
+    hasSignature: workOrder.signature !== null,
+  });
   const due = dueSignal(workOrder.dueAt, now, isFinal, t, locale);
   const itemsTotal = workOrder.items.reduce(
     (sum, item) => sum + (item.unitPrice ? Number(item.unitPrice) * Number(item.quantity) : 0),
     0,
   );
 
-  function run(work: () => Promise<{ success: boolean; message?: string }>, success: string) {
+  /** `success`: the toast, for what does not show its own result where it was done. */
+  function run(work: () => Promise<{ success: boolean; message?: string }>, success?: string) {
     return new Promise<boolean>((resolve) => {
       startTransition(async () => {
         const result = await work();
@@ -124,7 +163,9 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
           return;
         }
 
-        toast.success(success);
+        if (success) {
+          toast.success(success);
+        }
         router.refresh();
         resolve(true);
       });
@@ -150,6 +191,12 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
     setDialogText('');
   }
 
+  const removePhoto = (photo: PhotoDto) =>
+    void run(
+      () => removeWorkOrderPhotoAction(workOrder.id, photo.id),
+      t('fsmProof.photos.removed'),
+    );
+
   const actionTestId = (status: WorkOrderStatus) =>
     `work-order-action-${status.toLowerCase().replace('_', '-')}`;
   const nextStep = transitions.find((status) => status === 'IN_PROGRESS' || status === 'COMPLETED');
@@ -161,9 +208,18 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
         ? t('fsm.workOrders.actions.resume')
         : t('fsm.workOrders.actions.start');
   const NextIcon = nextIcon;
+  const isBlocked = dialog === 'COMPLETED' && blockers.length > 0;
 
   const actions = (
     <>
+      {workOrder.startedAt ? (
+        <Button variant="outline" asChild data-testid="work-order-report">
+          <a href={ROUTES.fsm.files.report(workOrder.id)} target="_blank" rel="noreferrer">
+            <FileText aria-hidden="true" />
+            {t('fsmProof.report.button')}
+          </a>
+        </Button>
+      ) : null}
       {abilities.canEdit && !isFinal ? (
         <Button variant="edit" asChild data-testid="work-order-record-button-edit">
           <Link
@@ -275,6 +331,22 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
                 testId: 'work-order-tab-execution',
               },
               {
+                key: 'checklist',
+                label: t('fsmProof.tabs.checklist'),
+                icon: ClipboardCheck,
+                href: `${base}?tab=checklist`,
+                count: workOrder.checklist?.items.length ?? 0,
+                testId: 'work-order-tab-checklist',
+              },
+              {
+                key: 'photos',
+                label: t('fsmProof.tabs.photos'),
+                icon: Camera,
+                href: `${base}?tab=photos`,
+                count: workOrder.photos.length,
+                testId: 'work-order-tab-photos',
+              },
+              {
                 key: 'history',
                 label: t('fsmUi.workOrder.tabs.history'),
                 icon: History,
@@ -292,7 +364,7 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
           <WorkOrderExecution
             workOrder={workOrder}
             now={now}
-            canRecordItems={canRecordItems}
+            canRecordItems={canRecord}
             canNote={canNote}
             isPending={isPending}
             onAddItem={(catalogItemId, quantity) =>
@@ -313,6 +385,66 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
                 t('fsm.workOrders.record.noteAdded'),
               )
             }
+          >
+            <WorkOrderSignature
+              workOrder={workOrder}
+              canRecord={canRecord}
+              isPending={isPending}
+              onSign={(signature) =>
+                run(
+                  () => signWorkOrderAction(workOrder.id, signature),
+                  t(
+                    signature.missingReason
+                      ? 'fsmProof.signature.reasonSaved'
+                      : 'fsmProof.signature.saved',
+                  ),
+                )
+              }
+            />
+          </WorkOrderExecution>
+        ) : tab === 'checklist' ? (
+          <WorkOrderChecklist
+            workOrder={workOrder}
+            canRecord={canRecord}
+            choices={isFinal ? null : checklistChoices}
+            isPending={isPending}
+            onChoose={(templateId) =>
+              void run(
+                () => changeWorkOrderChecklistAction(workOrder.id, templateId),
+                t('fsmProof.checklist.applied'),
+              )
+            }
+            onAnswer={(itemId, answer) =>
+              run(() => answerChecklistItemAction(workOrder.id, itemId, answer))
+            }
+            onAddPhoto={(checklistItemId, data) =>
+              addWorkOrderPhotoAction(
+                workOrder.id,
+                { stage: 'DURING', caption: '', checklistItemId },
+                data,
+              )
+            }
+            onRemovePhoto={removePhoto}
+          />
+        ) : tab === 'photos' ? (
+          <WorkOrderPhotos
+            workOrder={workOrder}
+            canRecord={canRecord}
+            isPending={isPending}
+            onAdd={(stage, data) =>
+              addWorkOrderPhotoAction(
+                workOrder.id,
+                { stage, caption: '', checklistItemId: '' },
+                data,
+              )
+            }
+            onCaption={(photo, caption) =>
+              void run(
+                () => captionWorkOrderPhotoAction(workOrder.id, photo.id, caption),
+                t('fsmProof.photos.captionSaved'),
+              )
+            }
+            onRemove={removePhoto}
           />
         ) : tab === 'history' ? (
           <WorkOrderHistory events={workOrder.events} />
@@ -354,7 +486,25 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
                       )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <div className="grid gap-1.5">
+              {isBlocked ? (
+                <Hint icon={ListTodo}>
+                  <b className="font-semibold">{t('fsmProof.blockers.title')}</b>
+                  <ul className="m-0 mt-1 list-disc pl-4" data-testid="work-order-blockers">
+                    {blockers.map((blocker) => (
+                      <li key={blocker}>
+                        <Link
+                          href={`${base}?tab=${BLOCKER_TAB[blocker]}`}
+                          onClick={() => setDialog(null)}
+                          className="underline underline-offset-2"
+                        >
+                          {t(`fsmProof.blockers.${blocker}`)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Hint>
+              ) : null}
+              <div className={isBlocked ? 'hidden' : 'grid gap-1.5'}>
                 <Label htmlFor="work-order-status-text">
                   {t(
                     dialog === 'COMPLETED'
@@ -388,7 +538,7 @@ export function WorkOrderRecord({ workOrder, abilities, tab, now }: WorkOrderRec
                 </AlertDialogCancel>
                 <AlertDialogAction
                   variant={dialog === 'CANCELLED' ? 'destructive' : 'confirm'}
-                  disabled={dialogText.trim() === ''}
+                  disabled={isBlocked || dialogText.trim() === ''}
                   onClick={handleDialogConfirm}
                   data-testid="work-order-status-confirm"
                 >

@@ -3,15 +3,21 @@
 import { revalidatePath } from 'next/cache';
 import {
   businessUtcOffsetMinutes,
+  checklistAnswerSchema,
+  signatureWriteSchema,
   workOrderItemWriteSchema,
   workOrderNoteSchema,
+  workOrderPhotoSchema,
   workOrderStatusChangeSchema,
   workOrderWriteSchema,
+  type ChecklistAnswerInput,
   type CustomerOptionDto,
   type EquipmentCriticality,
   type GridColumnPreferenceItem,
+  type SignatureWriteInput,
   type WorkOrderFormValues,
   type WorkOrderItemWriteInput,
+  type WorkOrderPhotoInput,
   type WorkOrderStatusChange,
 } from '@oliveira/schemas';
 import type { ActionResult } from '@/lib/actions';
@@ -19,12 +25,18 @@ import type { ApiResult } from '@/lib/api/client';
 import {
   catalogItemsApi,
   equipmentApi,
+  requestChecklistAnswer,
   requestCustomerOptions,
+  requestWorkOrderChecklist,
   requestWorkOrderItemAdd,
   requestWorkOrderItemRemove,
   requestWorkOrderList,
   requestWorkOrderNote,
+  requestWorkOrderPhotoAdd,
+  requestWorkOrderPhotoCaption,
+  requestWorkOrderPhotoRemove,
   requestWorkOrderSave,
+  requestWorkOrderSignature,
   requestWorkOrderStatus,
 } from '@/lib/api/fsm';
 import { EMPTY_LIST_QUERY } from '@/lib/list-query';
@@ -112,6 +124,85 @@ export async function removeWorkOrderItemAction(id: string, itemId: string): Pro
   const { token } = await requireSession();
 
   return settle(await requestWorkOrderItemRemove(token, id, itemId));
+}
+
+/** Another checklist for the work order, `''` for none — until the first answer. */
+export async function changeWorkOrderChecklistAction(
+  id: string,
+  templateId: string,
+): Promise<ActionResult> {
+  const { token } = await requireSession();
+
+  return settle(await requestWorkOrderChecklist(token, id, templateId));
+}
+
+export async function answerChecklistItemAction(
+  id: string,
+  itemId: string,
+  answer: ChecklistAnswerInput,
+): Promise<ActionResult> {
+  const parsed = checklistAnswerSchema.safeParse(answer);
+
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.issues[0]?.message ?? 'Invalid data' };
+  }
+
+  const { token } = await requireSession();
+
+  return settle(await requestChecklistAnswer(token, id, itemId, parsed.data));
+}
+
+/** One photo, already shrunk by the browser, in the `file` field. */
+export async function addWorkOrderPhotoAction(
+  id: string,
+  details: WorkOrderPhotoInput,
+  data: FormData,
+): Promise<ActionResult> {
+  const parsed = workOrderPhotoSchema.safeParse(details);
+  const file = data.get('file');
+
+  if (!parsed.success || !(file instanceof Blob)) {
+    return { success: false, message: 'Invalid data' };
+  }
+
+  const { token } = await requireSession();
+
+  return settle(await requestWorkOrderPhotoAdd(token, id, file, parsed.data));
+}
+
+export async function captionWorkOrderPhotoAction(
+  id: string,
+  photoId: string,
+  caption: string,
+): Promise<ActionResult> {
+  const { token } = await requireSession();
+
+  return settle(await requestWorkOrderPhotoCaption(token, id, photoId, caption));
+}
+
+export async function removeWorkOrderPhotoAction(
+  id: string,
+  photoId: string,
+): Promise<ActionResult> {
+  const { token } = await requireSession();
+
+  return settle(await requestWorkOrderPhotoRemove(token, id, photoId));
+}
+
+/** The customer's signature, or why there is none. */
+export async function signWorkOrderAction(
+  id: string,
+  signature: SignatureWriteInput,
+): Promise<ActionResult> {
+  const parsed = signatureWriteSchema.safeParse(signature);
+
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.issues[0]?.message ?? 'Invalid data' };
+  }
+
+  const { token } = await requireSession();
+
+  return settle(await requestWorkOrderSignature(token, id, parsed.data));
 }
 
 /** The customer picker's search. */

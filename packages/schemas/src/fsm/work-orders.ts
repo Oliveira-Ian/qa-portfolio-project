@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import type { AddressDto } from '../address.js';
 import { maxLengthMessage } from '../messages.js';
+import type { DocumentType } from '../person.js';
+import type { WorkOrderChecklistItemDto } from './checklists.js';
+import type { PhotoDto, SignatureDto } from './photos.js';
 import type { CatalogItemKind, EquipmentCriticality } from './records.js';
 
 /**
@@ -268,6 +271,10 @@ export const WORK_ORDER_EVENT_TYPES = [
   'NOTE',
   'ITEM_ADDED',
   'ITEM_REMOVED',
+  'CHECKLIST_CHANGED',
+  'PHOTO_ADDED',
+  'PHOTO_REMOVED',
+  'SIGNED',
 ] as const;
 export type WorkOrderEventType = (typeof WORK_ORDER_EVENT_TYPES)[number];
 
@@ -297,6 +304,7 @@ export interface WorkOrderDto extends WorkOrderListItemDto {
   /** What every technician must know before arriving — the customer's instructions. */
   serviceInstructions: string | null;
   customerPhone: string | null;
+  customerDocument: { type: DocumentType; value: string } | null;
   equipmentDetails: {
     manufacturer: string | null;
     model: string | null;
@@ -305,8 +313,18 @@ export interface WorkOrderDto extends WorkOrderListItemDto {
     lastServiceAt: string | null;
   } | null;
   serviceAddress: (AddressDto & { serviceHours: string | null }) | null;
-  /** The rules of its type: whether equipment is required, whether it counts as preventive. */
-  typeRules: { requiresEquipment: boolean; countsAsPreventive: boolean };
+  /** The rules of its type: what it needs to be saved and to be completed, and if it is a preventive. */
+  typeRules: {
+    requiresEquipment: boolean;
+    countsAsPreventive: boolean;
+    requiresPhoto: boolean;
+    requiresSignature: boolean;
+  };
+  /** A copy of the template it came from; `null` without a checklist. */
+  checklist: { name: string; items: WorkOrderChecklistItemDto[] } | null;
+  /** Oldest first. */
+  photos: PhotoDto[];
+  signature: SignatureDto | null;
   cancelledAt: string | null;
   holdReason: string | null;
   cancellationReason: string | null;

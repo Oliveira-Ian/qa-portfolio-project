@@ -26,13 +26,17 @@ what and when — with the operation visible at a glance.
    reference price. No stock balance in the V1.
 5. **Work order types** (`/fsm/settings/work-orders/work-order-types`) — Installation, Preventive and
    Corrective maintenance, Technical visit are copied in when the company contracts the FSM; then
-   they are the company's.
+   they are the company's. A type names the checklist its work orders start with, and whether they
+   need a photo and the customer's signature.
+   **Checklists** (`/fsm/settings/work-orders/checklists`) — the questions, in order; see
+   "Proof of service".
 6. **Work orders** (`/fsm/operations/work-orders/work-orders`) — numbered per company (`#1042`):
    customer, service address, equipment, type, branch, priority, title, description, technician,
    scheduled for, due.
 7. **Execution** — on the work order's page: start, put on hold (with a reason), resume, complete
    (with the work done) or cancel (with a reason); materials and services recorded as snapshots of the
-   catalog; notes; the full history.
+   catalog; the checklist, photos and the customer's signature; notes; the full history; the service
+   report as a PDF.
 8. **My work orders** (`/fsm/operations/work-orders/my-work-orders`) — a technician's own.
 9. **Dashboard** (`/fsm`) — counts by status (each opens the filtered list), overdue, scheduled today,
    completed in 30 days, coming up, latest opened.
@@ -98,16 +102,58 @@ The work order list answers `f_view` (unassigned, overdue, today, mine); the das
 the counts by status, completed per week, the next seven days, the mix by type, open by priority, each
 technician's load, today's dispatch and what needs attention.
 
+## Proof of service (2026-12-18)
+
+What shows the customer that the work was done: checklist, photos, signature and the report. Scope
+decided by the product owner after comparing with Auvo and Field Control (`fsm-v2.md`). Migration
+`20261218120000_fsm_proof_of_service`.
+
+**Checklist.** Up to 80 items, each answered as OK / Not OK / N/A, yes or no, a measurement (unit and
+expected range), one of a list, text, or a photo. An item may be required and may need a photo.
+
+- The work order keeps its **own copy** of the questions, made when it is created, or when its type
+  changes while it is still being planned. Editing a checklist never changes a work order.
+- It can be swapped on the work order until the first answer.
+- "Not OK" and a measurement outside the range are **flagged, not refused**: the technician records
+  what they found. The flag shows on the page and in the report.
+- A checklist some type uses cannot be deleted; it is deactivated.
+
+**Photos.** Before, during and after, or on a checklist item, with a caption. JPEG, PNG or WebP, 5 MB
+each, 60 per work order; 12 on an equipment's own sheet. The browser shrinks them to 1600 px and
+rewrites them as JPEG, which also drops the camera's metadata, location included.
+
+**Signature.** Drawn with a finger, a pen or the mouse, with the name and, if wanted, the document of
+who signs. When nobody can sign, the reason is recorded instead and satisfies the rule.
+
+**Who and when.** The assigned technician with `work-order:execute`, or `work-order:edit`, while the
+work order is IN_PROGRESS or ON_HOLD. Before that and after it ends, everything is read-only.
+Checklists are managed with `work-order-type:manage`: no new permission.
+
+**Completing** is refused while a required item is unanswered, a needed photo is missing, or the type
+asks for a photo or a signature that isn't there. One pure function, `completionBlockers`
+(`packages/schemas/src/fsm/checklists.ts`), answers for the API and for the dialog, which links to
+what is missing.
+
+**Report.** `/fsm/files/work-orders/:id/report`, once the work has started, for whoever may see the
+work order, in the reader's language. It carries the company, customer, equipment, times, checklist,
+materials, work done, photos and signature. **Prices and the team's notes stay out.** Before
+completion it says it is partial.
+
+**Files** live on the API's disk (`STORAGE_DIR`, `apps/api/src/config/storage.ts`), one folder per
+company, behind a three-function seam an object store can replace. They are served only through the
+API's own permission check, never by a public address.
+
 ## Out of the V1
 
-Mobile/offline app (the web targets desktop and tablet — a dedicated app is a future decision), GPS, routes and maps, a drag-and-drop dispatch board, checklists, photos, signatures, a PDF
-report for the customer, customer portal and tickets, contracts/SLA/recurring work, quotes, billing,
+Mobile/offline app (the web targets desktop and tablet — a dedicated app is a future decision), GPS, routes and maps, a drag-and-drop dispatch board, sending the report
+by e-mail or link, customer portal and tickets, contracts/SLA/recurring work, quotes, billing,
 stock balance, notifications and e-mail, invitations and password reset, branch-restricted access,
 per-company time zone.
 
 ## Validation
 
-Tenant isolation: `tests/isolation/fsm-records.test.ts` and `work-orders.test.ts`. The screens were
+Tenant isolation: `tests/isolation/fsm-records.test.ts`, `work-orders.test.ts` and
+`work-order-proof.test.ts`. The screens were
 validated in the browser with Playwright scripts outside the repository (no E2E suite yet — the
 testing phase is separate, `docs/qa/testing-status.md`).
 
@@ -115,12 +161,13 @@ The rules have unit tests (`tests/unit/fsm/`, `npm run test:unit`).
 
 ## Status (2026-12-18)
 
-Everything in "The flow" and the redesign is built. What is left to close the V1 is not a feature:
+Everything in "The flow", the redesign and the proof of service is built. What is left to close the
+V1 is the product owner's own pass over the screens.
 
-- the product owner's own pass over the screens, and the release (`develop` → `main`);
-- the public demo's host and its daily reset (`npm run db:reset:demo` exists, nothing schedules it);
-- the GitHub issues #57, #60 to #65 and #72 to #77, still open though delivered.
+Postponed on purpose by the product owner (2026-12-18) — the project runs locally for now: the push
+to GitHub, the release (`develop` → `main`), the public demo's host and its daily reset, and closing
+the issues #57, #60 to #65 and #72 to #77.
 
 Optional: the catalog, branch and access screens got the V2 tokens and view mode, not a redesign.
 
-The V2 has not started: no code and no specification. Its candidates are the list in "Out of the V1".
+The V2 has not started. Its map, waiting for the product owner's choice, is [fsm-v2.md](fsm-v2.md).

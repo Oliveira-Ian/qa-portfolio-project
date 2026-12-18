@@ -8,6 +8,7 @@ import {
 } from '@oliveira/schemas';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { prisma, withTransaction, type TransactionClient } from '../../../config/prisma.js';
+import { storage } from '../../../config/storage.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors.js';
 import {
   buildFiltersWhere,
@@ -25,6 +26,7 @@ import { sendSuccess } from '../../../shared/http.js';
 import { requireCompanyId } from '../../../shared/request-context.js';
 import { requireAnyOf, requirePermission } from '../../auth/authorize.js';
 import { toAddressDto } from '../../address/address-sync.js';
+import { registerEquipmentPhotoRoutes } from './equipment-photos.js';
 import { nextPreventiveDate } from './equipment.rules.js';
 import {
   fromDateColumn,
@@ -340,11 +342,21 @@ export const equipmentService: CrudService<EquipmentWriteInput, EquipmentDto> & 
 
   async removeMany(ids) {
     try {
-      await withTransaction(async (tx) => {
+      const photos = await withTransaction(async (tx) => {
+        const rows = await tx.photo.findMany({
+          where: { equipmentId: { in: ids } },
+          select: { storageKey: true },
+        });
+
         for (const id of ids) {
           await tx.equipment.delete({ where: { id } });
         }
+
+        return rows;
       });
+
+      // The rows went with the equipment; their files go once that is certain.
+      await storage.remove(photos.map((photo) => photo.storageKey));
     } catch (error) {
       throw translate(error);
     }
@@ -353,6 +365,7 @@ export const equipmentService: CrudService<EquipmentWriteInput, EquipmentDto> & 
 
 export async function equipmentRoutes(app: FastifyInstance) {
   fsmPlugin(app);
+  registerEquipmentPhotoRoutes(app);
 
   // Before `/:id`.
   app.get(

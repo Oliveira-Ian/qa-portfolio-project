@@ -1,8 +1,13 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  checklistAnswerSchema,
   fsmListQuerySchema,
+  photoCaptionSchema,
+  signatureWriteSchema,
+  workOrderChecklistSchema,
   workOrderItemWriteSchema,
   workOrderNoteSchema,
+  workOrderPhotoSchema,
   workOrderRequestSchema,
   workOrderStatusChangeSchema,
 } from '@oliveira/schemas';
@@ -13,6 +18,8 @@ import type { WithId } from '../../../shared/params.js';
 import { parseOrThrow } from '../../../shared/validation.js';
 import { requireAnyOf, requirePermission, resolvePermissions } from '../../auth/authorize.js';
 import { fsmPlugin } from '../crud-routes.js';
+import { acceptPhotos, sendStoredFile } from '../photo/photo.js';
+import { workOrderProofService } from './work-order-proof.service.js';
 import { workOrderService, type WorkOrderCaller } from './work-order.service.js';
 
 /** The caller, with their FSM permissions — what the service decides with. */
@@ -39,6 +46,7 @@ async function callerOf(request: FastifyRequest): Promise<WorkOrderCaller> {
 }
 
 type WithItem = { Params: { id: string; itemId: string } };
+type WithPhoto = { Params: { id: string; photoId: string } };
 
 /**
  * Work orders (`/api/fsm/work-orders`). Reading is open to whoever sees every
@@ -49,6 +57,7 @@ type WithItem = { Params: { id: string; itemId: string } };
  */
 export async function workOrderRoutes(app: FastifyInstance) {
   fsmPlugin(app);
+  acceptPhotos(app);
 
   const security = [{ bearerAuth: [] }];
   const tags = ['work orders'];
@@ -244,6 +253,169 @@ export async function workOrderRoutes(app: FastifyInstance) {
           request.params.itemId,
           await callerOf(request),
         ),
+      ),
+  );
+
+  // The proof of the service: checklist, photos and signature.
+  const record = requireAnyOf(
+    requirePermission('FSM', 'work-order:edit'),
+    requirePermission('FSM', 'work-order:execute'),
+  );
+
+  app.put<WithId>(
+    '/:id/checklist',
+    {
+      preHandler: requirePermission('FSM', 'work-order:edit'),
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags, body: workOrderChecklistSchema, security },
+      config: { errorMessage: 'Failed to change the checklist' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        200,
+        await workOrderProofService.setChecklist(
+          request.params.id,
+          parseOrThrow(workOrderChecklistSchema, request.body).templateId,
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.put<WithItem>(
+    '/:id/checklist/:itemId',
+    {
+      preHandler: record,
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags, body: checklistAnswerSchema, security },
+      config: { errorMessage: 'Failed to save the answer' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        200,
+        await workOrderProofService.answer(
+          request.params.id,
+          request.params.itemId,
+          parseOrThrow(checklistAnswerSchema, request.body),
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  // The image is the body; what describes it comes in the query string.
+  app.post<WithId>(
+    '/:id/photos',
+    {
+      preHandler: record,
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags, querystring: workOrderPhotoSchema, security },
+      config: { errorMessage: 'Failed to add the photo' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        201,
+        await workOrderProofService.addPhoto(
+          request.params.id,
+          parseOrThrow(workOrderPhotoSchema, request.query),
+          request.body,
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.get<WithPhoto>(
+    '/:id/photos/:photoId/content',
+    {
+      preHandler: read,
+      schema: { tags, security },
+      config: { errorMessage: 'Failed to get the photo' },
+    },
+    async (request, reply) =>
+      sendStoredFile(
+        reply,
+        await workOrderProofService.photoFile(
+          request.params.id,
+          request.params.photoId,
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.put<WithPhoto>(
+    '/:id/photos/:photoId',
+    {
+      preHandler: record,
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags, body: photoCaptionSchema, security },
+      config: { errorMessage: 'Failed to save the caption' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        200,
+        await workOrderProofService.setCaption(
+          request.params.id,
+          request.params.photoId,
+          parseOrThrow(photoCaptionSchema, request.body).caption,
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.delete<WithPhoto>(
+    '/:id/photos/:photoId',
+    {
+      preHandler: record,
+      schema: { tags, security },
+      config: { errorMessage: 'Failed to remove the photo' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        200,
+        await workOrderProofService.removePhoto(
+          request.params.id,
+          request.params.photoId,
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.put<WithId>(
+    '/:id/signature',
+    {
+      preHandler: record,
+      validatorCompiler: docsOnlyValidatorCompiler,
+      schema: { tags, body: signatureWriteSchema, security },
+      config: { errorMessage: 'Failed to save the signature' },
+    },
+    async (request, reply) =>
+      sendSuccess(
+        reply,
+        200,
+        await workOrderProofService.sign(
+          request.params.id,
+          parseOrThrow(signatureWriteSchema, request.body),
+          await callerOf(request),
+        ),
+      ),
+  );
+
+  app.get<WithId>(
+    '/:id/signature/content',
+    {
+      preHandler: read,
+      schema: { tags, security },
+      config: { errorMessage: 'Failed to get the signature' },
+    },
+    async (request, reply) =>
+      sendStoredFile(
+        reply,
+        await workOrderProofService.signatureFile(request.params.id, await callerOf(request)),
+        // Signing again replaces it under the same address.
+        { mayChange: true },
       ),
   );
 }

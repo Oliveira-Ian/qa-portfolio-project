@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { isolationDatabase } from './tests/isolation/database';
 
@@ -19,6 +21,8 @@ export default defineConfig({
       DATABASE_URL: isolationDatabase.appUrl,
       LOG_LEVEL: 'silent',
       OTEL_SDK_DISABLED: 'true',
+      // Never the development files.
+      STORAGE_DIR: path.join(tmpdir(), 'oliveira-isolation-storage'),
     },
     // One database, shared state across files: run them one after another.
     fileParallelism: false,

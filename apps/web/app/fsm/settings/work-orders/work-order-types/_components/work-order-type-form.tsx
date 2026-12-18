@@ -25,13 +25,20 @@ import { saveWorkOrderTypeAction } from '../_actions/work-order-type-actions';
 interface WorkOrderTypeFormProps {
   mode: RecordFormMode;
   type?: WorkOrderTypeDto;
+  /** The checklists to choose from: the active ones, and the type's own. */
+  checklists: { id: string; name: string }[];
   canEdit?: boolean;
 }
 
 const routes = ROUTES.fsm.workOrderTypes;
 
 /** A work order type in its three modes — new, view and edit share the same fields. */
-export function WorkOrderTypeForm({ mode, type, canEdit = false }: WorkOrderTypeFormProps) {
+export function WorkOrderTypeForm({
+  mode,
+  type,
+  checklists,
+  canEdit = false,
+}: WorkOrderTypeFormProps) {
   const t = useT();
   const disabled = mode === 'view';
   const { form, isPending, onSubmit } = useEntityForm<WorkOrderTypeFormValues>(
@@ -51,7 +58,25 @@ export function WorkOrderTypeForm({ mode, type, canEdit = false }: WorkOrderType
       label: formatDuration(minutes, t),
     })),
   ];
-  const rule = (name: 'requiresEquipment' | 'countsAsPreventive') => (
+  const rules = {
+    requiresEquipment: {
+      title: t('fsmUi.workOrderType.requiresEquipment'),
+      body: t('fsmUi.workOrderType.requiresEquipmentBody'),
+    },
+    countsAsPreventive: {
+      title: t('fsmUi.workOrderType.countsAsPreventive'),
+      body: t('fsmUi.workOrderType.countsAsPreventiveBody'),
+    },
+    requiresPhoto: {
+      title: t('fsmProof.workOrderType.requiresPhoto'),
+      body: t('fsmProof.workOrderType.requiresPhotoBody'),
+    },
+    requiresSignature: {
+      title: t('fsmProof.workOrderType.requiresSignature'),
+      body: t('fsmProof.workOrderType.requiresSignatureBody'),
+    },
+  };
+  const rule = (name: keyof typeof rules) => (
     <FormField
       control={form.control}
       name={name}
@@ -66,10 +91,8 @@ export function WorkOrderTypeForm({ mode, type, canEdit = false }: WorkOrderType
               onCheckedChange={(checked) => field.onChange(checked === true)}
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-semibold">{t(`fsmUi.workOrderType.${name}`)}</span>
-              <span className="text-[12.5px] text-text-3">
-                {t(`fsmUi.workOrderType.${name}Body`)}
-              </span>
+              <span className="text-sm font-semibold">{rules[name].title}</span>
+              <span className="text-[12.5px] text-text-3">{rules[name].body}</span>
             </span>
           </label>
         </FormItem>
@@ -229,6 +252,31 @@ export function WorkOrderTypeForm({ mode, type, canEdit = false }: WorkOrderType
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="checklistTemplateId"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel>{t('fsmProof.workOrderType.checklist')}</FormLabel>
+                    <FormControl>
+                      <Combobox
+                        options={[
+                          { value: '', label: t('fsmProof.workOrderType.noChecklist') },
+                          ...checklists.map(({ id, name }) => ({ value: id, label: name })),
+                        ]}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={disabled}
+                        data-testid="work-order-type-form-checklist"
+                      />
+                    </FormControl>
+                    <p className="m-0 text-[12.5px] text-text-3">
+                      {t('fsmProof.workOrderType.checklistHint')}
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
           </FormSection>
         </SectionBlock>
@@ -240,6 +288,8 @@ export function WorkOrderTypeForm({ mode, type, canEdit = false }: WorkOrderType
             <div className="grid gap-3">
               {rule('requiresEquipment')}
               {rule('countsAsPreventive')}
+              {rule('requiresPhoto')}
+              {rule('requiresSignature')}
               {type && type.workOrderCount > 0 ? (
                 <p className="m-0 text-[12.5px] text-text-3">
                   {t('fsmUi.workOrderType.usedBy', { count: type.workOrderCount })}

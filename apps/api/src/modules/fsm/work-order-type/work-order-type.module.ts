@@ -7,7 +7,7 @@ import {
 } from '@oliveira/schemas';
 import type { Prisma, WorkOrderType } from '../../../generated/prisma/client.js';
 import { prisma, withTransaction } from '../../../config/prisma.js';
-import { ConflictError, NotFoundError } from '../../../shared/errors.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../../shared/errors.js';
 import {
   buildFiltersWhere,
   resolveSort,
@@ -38,10 +38,14 @@ const FILTERS: FilterFieldMap = {
 
 const SORTS: Record<string, string> = { name: 'name', active: 'active', createdAt: 'createdAt' };
 
-type Row = WorkOrderType & { _count?: { workOrders: number } };
+type Row = WorkOrderType & {
+  _count: { workOrders: number };
+  checklistTemplate: { id: string; name: string } | null;
+};
 
-const WITH_COUNT = {
+const INCLUDE = {
   _count: { select: { workOrders: true } },
+  checklistTemplate: { select: { id: true, name: true } },
 } satisfies Prisma.WorkOrderTypeInclude;
 
 function toDto(row: Row): WorkOrderTypeDto {
@@ -54,7 +58,10 @@ function toDto(row: Row): WorkOrderTypeDto {
     slaHours: row.slaHours,
     requiresEquipment: row.requiresEquipment,
     countsAsPreventive: row.countsAsPreventive,
-    workOrderCount: row._count?.workOrders ?? 0,
+    checklistTemplate: row.checklistTemplate,
+    requiresPhoto: row.requiresPhoto,
+    requiresSignature: row.requiresSignature,
+    workOrderCount: row._count.workOrders,
     active: row.active,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -70,6 +77,9 @@ function toData(input: WorkOrderTypeWriteInput) {
     slaHours: input.slaHours === '' ? null : Number(input.slaHours),
     requiresEquipment: input.requiresEquipment,
     countsAsPreventive: input.countsAsPreventive,
+    checklistTemplateId: orNull(input.checklistTemplateId),
+    requiresPhoto: input.requiresPhoto,
+    requiresSignature: input.requiresSignature,
     active: input.active,
   };
 }
@@ -88,6 +98,16 @@ function translate(error: unknown): unknown {
   return error;
 }
 
+/** The foreign key would refuse an unknown checklist too, but with the message of a type in use. */
+async function checkChecklist({ checklistTemplateId }: WorkOrderTypeWriteInput): Promise<void> {
+  if (
+    checklistTemplateId &&
+    !(await prisma.checklistTemplate.findUnique({ where: { id: checklistTemplateId } }))
+  ) {
+    throw new BadRequestError('Checklist not found');
+  }
+}
+
 export const workOrderTypeService: CrudService<WorkOrderTypeWriteInput, WorkOrderTypeDto> = {
   async list(query, raw): Promise<PaginatedResult<WorkOrderTypeDto>> {
     const where: Prisma.WorkOrderTypeWhereInput = {
@@ -104,7 +124,7 @@ export const workOrderTypeService: CrudService<WorkOrderTypeWriteInput, WorkOrde
       { id: 'asc' },
     ) as Prisma.WorkOrderTypeOrderByWithRelationInput[];
     const [rows, total] = await Promise.all([
-      prisma.workOrderType.findMany({ where, orderBy, include: WITH_COUNT, ...toSkipTake(query) }),
+      prisma.workOrderType.findMany({ where, orderBy, include: INCLUDE, ...toSkipTake(query) }),
       prisma.workOrderType.count({ where }),
     ]);
 
@@ -112,7 +132,7 @@ export const workOrderTypeService: CrudService<WorkOrderTypeWriteInput, WorkOrde
   },
 
   async getById(id) {
-    const row = await prisma.workOrderType.findUnique({ where: { id }, include: WITH_COUNT });
+    const row = await prisma.workOrderType.findUnique({ where: { id }, include: INCLUDE });
 
     if (!row) {
       throw new NotFoundError('Work order type not found');
@@ -122,11 +142,13 @@ export const workOrderTypeService: CrudService<WorkOrderTypeWriteInput, WorkOrde
   },
 
   async create(input) {
+    await checkChecklist(input);
+
     try {
       return toDto(
         await prisma.workOrderType.create({
           data: { ...toData(input), companyId: requireCompanyId() },
-          include: WITH_COUNT,
+          include: INCLUDE,
         }),
       );
     } catch (error) {
@@ -135,12 +157,14 @@ export const workOrderTypeService: CrudService<WorkOrderTypeWriteInput, WorkOrde
   },
 
   async update(id, input) {
+    await checkChecklist(input);
+
     try {
       return toDto(
         await prisma.workOrderType.update({
           where: { id },
           data: toData(input),
-          include: WITH_COUNT,
+          include: INCLUDE,
         }),
       );
     } catch (error) {

@@ -56,6 +56,8 @@ logs/
 *.sqlite
 *.sqlite-journal
 *.db
+# Uploaded photos and signatures (apps/api/src/config/storage.ts)
+apps/api/storage/
 
 # =========================
 # OS junk

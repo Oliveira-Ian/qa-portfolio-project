@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { emptyAddressFormValues, emptyEquipmentFormValues } from '@oliveira/schemas';
+import {
+  emptyAddressFormValues,
+  emptyEquipmentFormValues,
+  emptyWorkOrderTypeFormValues,
+} from '@oliveira/schemas';
 import { prisma } from '../../apps/api/src/config/prisma.js';
 import { catalogItemService } from '../../apps/api/src/modules/fsm/catalog-item/catalog-item.module.js';
 import { customerService } from '../../apps/api/src/modules/fsm/customer/customer.module.js';
@@ -71,7 +75,7 @@ beforeAll(async () => {
       })
     ).id;
     typeOfB = (
-      await workOrderTypeService.create({ name: 'Type of B', description: '', active: true })
+      await workOrderTypeService.create({ ...emptyWorkOrderTypeFormValues, name: 'Type of B' })
     ).id;
   });
 });

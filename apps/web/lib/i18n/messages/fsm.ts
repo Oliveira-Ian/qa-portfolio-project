@@ -429,6 +429,10 @@ export const fsmEn = {
       NOTE: 'Note',
       ITEM_ADDED: 'Item added',
       ITEM_REMOVED: 'Item removed',
+      CHECKLIST_CHANGED: 'Checklist changed',
+      PHOTO_ADDED: 'Photo added',
+      PHOTO_REMOVED: 'Photo removed',
+      SIGNED: "Customer's acceptance recorded",
     },
   },
 
@@ -905,6 +909,10 @@ export const fsmPtBR: DeepString<typeof fsmEn> = {
       NOTE: 'Anotação',
       ITEM_ADDED: 'Item adicionado',
       ITEM_REMOVED: 'Item removido',
+      CHECKLIST_CHANGED: 'Checklist alterado',
+      PHOTO_ADDED: 'Foto adicionada',
+      PHOTO_REMOVED: 'Foto removida',
+      SIGNED: 'Aceite do cliente registrado',
     },
   },
 

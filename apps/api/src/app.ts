@@ -10,6 +10,7 @@ import { accountRoutes, productAccountRoutes } from './modules/account/account.r
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { fsmBranchRoutes } from './modules/branch/branch.routes.js';
 import { catalogItemRoutes } from './modules/fsm/catalog-item/catalog-item.module.js';
+import { checklistTemplateRoutes } from './modules/fsm/checklist/checklist-template.module.js';
 import { customerRoutes } from './modules/fsm/customer/customer.module.js';
 import { equipmentRoutes } from './modules/fsm/equipment/equipment.module.js';
 import { workOrderTypeRoutes } from './modules/fsm/work-order-type/work-order-type.module.js';
@@ -103,6 +104,7 @@ export function buildApp() {
   app.register(equipmentRoutes, { prefix: '/api/fsm/equipment' });
   app.register(catalogItemRoutes, { prefix: '/api/fsm/catalog-items' });
   app.register(workOrderTypeRoutes, { prefix: '/api/fsm/work-order-types' });
+  app.register(checklistTemplateRoutes, { prefix: '/api/fsm/checklists' });
   app.register(workOrderRoutes, { prefix: '/api/fsm/work-orders' });
   app.register(fsmDashboardRoutes, { prefix: '/api/fsm/dashboard' });
 
