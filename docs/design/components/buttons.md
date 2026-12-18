@@ -34,8 +34,8 @@ border and icon.
 | Delete | `destructive-soft` | danger text | 6.5:1 |
 
 On hover each takes its tone's 50 tint and darker text (≥ 6.7:1). They are built in where the
-actions live — `EntityList` (Add, Edit, Delete), `FormCardActions` (Save), `RecordForm`'s view
-(Edit), `RepeatableCards` (Add) — so a new screen gets them without choosing. The product accent
+actions live — `EntityList` (Add, Edit, Delete), `FormCardActions` (Save), the FSM's
+`RecordEditor` (Save) and `EditRecordButton` (Edit), `RepeatableCards` (Add) — so a new screen gets them without choosing. The product accent
 (`default`) stays for actions that are none of these: sign in, start a work order, confirm. A
 filled `destructive` stays inside a confirmation only.
 

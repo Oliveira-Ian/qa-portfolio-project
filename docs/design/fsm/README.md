@@ -1,6 +1,7 @@
 # Design — Oliveira FSM (Design System V2)
 
-**Status: approved and implemented (2026-11-15, PRs #88–#92).** This folder is the reference the
+**Status: approved and implemented (2026-11-15, PRs #88–#92); records standard consolidated on
+2026-12-18.** This folder is the reference the
 Oliveira FSM frontend (`apps/web/app/fsm/**`) is built from; a change to the FSM's look starts here and
 in the canvas.
 
@@ -16,11 +17,11 @@ System V1** and keeps governing the **Oliveira Platform**, the **Oliveira ERP** 
 | [`HANDOFF-FSM.md`](HANDOFF-FSM.md) | The spec: precedence, product separation, boards → routes, tokens, type, components and states, layouts, responsive rules, behaviour to keep, accessibility, the new fields, the pt-BR glossary, pending decisions |
 | [`oliveira-fsm-tokens.css`](oliveira-fsm-tokens.css) | The tokens, every rule scoped to `[data-product="fsm"]` |
 | [`oliveira-fsm-components.css`](oliveira-fsm-components.css) | The approved boards' CSS, de-duplicated — a reference to rebuild with Tailwind + shadcn, not production CSS |
-| [`../../oliveira-fsm-design-handoff.zip`](../../oliveira-fsm-design-handoff.zip) | Snapshot: the three files, the 30 board sources (`canvas-source/`), PNG captures (`screens/`) and the script that generated the boards (`generator/`) |
+| [`../../oliveira-fsm-design-handoff.zip`](../../oliveira-fsm-design-handoff.zip) | Snapshot: the three files, the 36 board sources (`canvas-source/`), PNG captures (`screens/`) and the script that generated the boards (`generator/`) |
 
-The source of truth is the Claude Design canvas "Oliveira — Design System" (rows titled *Oliveira FSM ·
-Design System v2*, boards F01, FSM-00 … FSM-10, M06–M08; the three files live there under
-`project/handoff/fsm/`). These copies are a snapshot of canvas **version 42**. When the canvas changes,
+The source of truth is the Claude Design canvas "Oliveira — Design System" (page *1 · Oliveira FSM*,
+boards FSM-00 … FSM-13 and M06–M08, plus F01 on the page *Foundation*; the three files live there under
+`project/handoff/fsm/`). These copies are a snapshot of 2026-12-18. When the canvas changes,
 copy the files again and regenerate the zip in the same commit, so the two never disagree.
 
 ## Precedence
@@ -30,8 +31,9 @@ copy the files again and regenerate the zip in the same commit, so the two never
    `[data-product="fsm"]`.
 3. Business rules (the FSM spec `docs/especificacoes/fsm-v1.md`, `packages/schemas/src/fsm/*`, the API)
    beat the boards; a board that disagrees adapts.
-4. FSM-specific statements in V1 docs and V1 boards (the FSM placeholder S17, "Primary · FSM", the FSM
-   accent tints) are superseded by V2.
+4. The canvas keeps one page per subject: **Oliveira FSM**, **Foundation** (shared), **Oliveira
+   Platform**, **Oliveira ERP** and **Archive**. Foundation boards only carry the FSM's lockup and accent;
+   nothing on *Archive* (the old placeholder S17) is current.
 
 ## How V2 maps onto apps/web
 
@@ -43,9 +45,9 @@ copy the files again and regenerate the zip in the same commit, so the two never
   Tailwind in `globals.css` (`@theme inline`) as FSM-only utilities. `AppShell` already sets
   `data-product="fsm"` on the FSM area.
 - **Shared components get opt-in variants, never new defaults.** E.g. `Button` gains a `confirm`
-  variant; `Tabs` a `fill` option; `RecordForm`/`useEntityForm` a read-only presentation for view
-  mode. Their current defaults must render the Platform and the ERP exactly as today.
-- **FSM-only pieces live in `components/fsm/`**: status pill, priority, criticality, due signal,
+  variant; `Tabs` a `fill` option; `AddressFields` a `wide` grid. Their current defaults must render the Platform and the ERP exactly as today.
+- **FSM-only pieces live in `components/fsm/`** (`HANDOFF-FSM.md` § 5.12): the record editor and its
+  fields, record layout, status pill, priority, criticality, due signal,
   person, record header + facts, lifecycle progress, work-order stepper and summary, technician
   picker, KPI tile, dispatch timeline, mobile work-order card.
 - **Forms** keep React Hook Form + zod + shadcn (`.claude/rules/rules-global.md`); the stepper
@@ -62,7 +64,7 @@ copy the files again and regenerate the zip in the same commit, so the two never
 | Confirm button | accent fill (ERP: `create` outline green) | mint `#44C38A` with dark text `#053D27` |
 | Status | mono uppercase badge | pill with a dot, one hue per work-order status |
 | View mode | disabled-looking input | value on a hairline, full contrast, "—" when empty |
-| Records | one page, stacked sections | equal-width tabs (Overview, Details, Sites…) |
+| Records | one page, stacked sections | header, facts and section cards over the full width; equal-width tabs where there is related data |
 | Work order create / edit | — | four steps, the same for creating and editing |
 | Type scale | V1 (h1 28/34, mono overline) | FSM scale (page 24/32, record 22/28, card 15/22, Archivo overline) |
 
@@ -70,7 +72,8 @@ copy the files again and regenerate the zip in the same commit, so the two never
 
 | Piece | File |
 |---|---|
-| Tokens | `app/oliveira-fsm-tokens.css`, the FSM block and the view-mode block of `app/globals.css` |
+| Tokens | `app/oliveira-fsm-tokens.css`, the FSM block of `app/globals.css` |
+| Record forms (header, tabs, fields, choice and rule cards, save bar) | `components/fsm/record-editor.tsx`, `form-fields.tsx`, `option-card.tsx` |
 | Marks (status pill, priority, overdue, criticality) | `components/fsm/status-pill.tsx`, `components/fsm/work-order-badges.tsx` |
 | Record layout (header, facts, equal-width tabs, card, section card, read-only field, callout, hint) | `components/fsm/record-layout.tsx` |
 | Person (avatar + name) | `components/fsm/person-chip.tsx` |
@@ -81,8 +84,8 @@ copy the files again and regenerate the zip in the same commit, so the two never
 | Messages | `lib/i18n/messages/fsm-ui.ts` (`fsmUi.*`, EN + pt-BR) |
 | Confirm button | `components/ui/button.tsx`, variant `confirm` (FSM only) |
 
-Not redesigned beyond the tokens and the read-only view: the catalog, branch and access forms (they use
-the shared `RecordForm`, already narrow); phones (decision D4).
+Which pattern a new screen uses, and what to check: `docs/especificacoes/fsm-ux-ui.md`. Not redesigned:
+phones (decision D4).
 
 ## Pending
 

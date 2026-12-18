@@ -136,7 +136,8 @@ routine is a handful of short files. Work order types
 | `_actions/<entity>-actions.ts` | `'use server'`: one-line Server Actions over the access — save (create, or update with an id), delete (bulk, all or nothing), save grid |
 | `_components/<entity>-filters.ts` | Filterable columns and drawer fields — **not** a client module, `page.tsx` parses the URL with them |
 | `_components/<entity>-list.tsx` | Columns (`components/data-table/column-kit.tsx`) and `EntityList` (`components/data-table/entity-list.tsx`): header actions, double click, toolbar, export, customize, delete dialog |
-| `_components/<entity>-form.tsx` | One form for create, edit and view: `RecordForm` (`components/forms/record-form.tsx`) + `useEntityForm` |
+| `_components/<entity>-form.tsx` | One form for create and edit: `RecordEditor` (`components/fsm/record-editor.tsx`), the fields of `components/fsm/form-fields.tsx` + `useEntityForm` |
+| `_components/<entity>-record.tsx` | The view: `RecordHeader`, `SectionCard` and `ReadOnlyField` (`components/fsm/record-layout.tsx`) — the same sections and spans, no form control (`docs/especificacoes/fsm-ux-ui.md`) |
 | `page.tsx`, `new/page.tsx`, `[id]/page.tsx`, `[id]/edit/page.tsx` | Permission check (`can('FSM', …)`, `NoPermission product="FSM"`), read, render |
 
 The API side is the same idea: `registerCrudRoutes` (`apps/api/src/modules/fsm/crud-routes.ts`) gives

@@ -68,7 +68,7 @@ Every `/api/*` route except `/api/auth/login`, `/api/auth/register` and `/health
   - People CRUD: `/erp/records/people/people`, `.../new`, `.../[id]`, `.../[id]/edit` (the edit/view pages also carry the conditional Access Account section for `USER`-typed people).
   - Profiles CRUD: `/erp/administration/access-control/profiles`, `.../new`, `.../[id]/edit`.
   - Access Control (accounts): `/erp/administration/access-control/users` — list accounts, toggle active, change role, manage profile links.
-- **Oliveira FSM** (`/fsm`): field service — dashboard, work orders (and My work orders), customers, equipment, products and services, work order types, checklists, branches, access profiles and users (`docs/especificacoes/fsm-v1.md`; what may come next: `fsm-v2.md`); its redesign is `docs/design/fsm/`.
+- **Oliveira FSM** (`/fsm`): field service — dashboard, work orders (and My work orders), customers, equipment, products and services, work order types, checklists, branches, access profiles and users (`docs/especificacoes/fsm-v1.md`; what may come next: `fsm-v2.md`; how its screens are built: `fsm-ux-ui.md`); its redesign is `docs/design/fsm/`.
 
 Every one of these hrefs is a typed reference into `apps/web/lib/navigation/routes.ts#ROUTES`
 (derived from the catalog's Module/Group/Routine slugs — Category stays part of the catalog and the
