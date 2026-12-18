@@ -121,7 +121,7 @@ export const ptBR: Messages = {
       products: {
         platform: 'Empresa, membros e acesso aos produtos',
         erp: 'Retaguarda de obras',
-        fsm: 'Em breve',
+        fsm: 'Ordens de serviço, clientes e equipamentos',
       },
       steps: {
         account: { title: 'Sua conta', body: 'Nome, e-mail e senha' },
@@ -348,7 +348,8 @@ export const ptBR: Messages = {
       },
       fsm: {
         kind: 'Gestão de serviços de campo',
-        description: 'Em desenvolvimento. Ainda não disponível para nenhuma empresa.',
+        description:
+          'Operação em campo: ordens de serviço, clientes, equipamentos, produtos e serviços.',
       },
       open: 'Abrir {product}',
       askAdmin: 'Peça a um admin da empresa',

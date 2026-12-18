@@ -128,7 +128,7 @@ export const en = {
       products: {
         platform: 'Company, members and product access',
         erp: 'Construction back office',
-        fsm: 'Coming soon',
+        fsm: 'Work orders, customers and equipment',
       },
       steps: {
         account: { title: 'Your account', body: 'Name, email and password' },
@@ -355,7 +355,7 @@ export const en = {
       },
       fsm: {
         kind: 'Field service management',
-        description: 'In development. Not available to any company yet.',
+        description: 'Field operations: work orders, customers, equipment, products and services.',
       },
       open: 'Open {product}',
       askAdmin: 'Ask a company admin',
