@@ -2,6 +2,8 @@ import {
   WORK_ORDER_PRIORITIES,
   WORK_ORDER_STATUSES,
   allowedTransitions,
+  completionBlockerMessages,
+  completionBlockers,
   isFinalStatus,
   isPlanningStatus,
   planningStatus,
@@ -33,6 +35,8 @@ import {
 } from '../../../shared/list-query.js';
 import { requireCompanyId } from '../../../shared/request-context.js';
 import { toAddressDto } from '../../address/address-sync.js';
+import { copyChecklist, toQuestion } from '../checklist/checklist-template.module.js';
+import { toPhotoDto } from '../photo/photo.js';
 import {
   DAY_MS,
   addDays,
@@ -98,7 +102,19 @@ const RECORD_INCLUDE = {
       criticality: true,
     },
   },
-  type: { select: { id: true, name: true, requiresEquipment: true, countsAsPreventive: true } },
+  type: {
+    select: {
+      id: true,
+      name: true,
+      requiresEquipment: true,
+      countsAsPreventive: true,
+      requiresPhoto: true,
+      requiresSignature: true,
+    },
+  },
+  checklistItems: { orderBy: { position: 'asc' } },
+  photos: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  signature: true,
   contact: { select: { id: true, name: true, role: true, phone: true, mobile: true } },
   items: { orderBy: { createdAt: 'asc' } },
   events: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
@@ -157,7 +173,33 @@ function toDto(row: RecordRow, createdBy: string, lastServiceAt: Date | null): W
     typeRules: {
       requiresEquipment: row.type.requiresEquipment,
       countsAsPreventive: row.type.countsAsPreventive,
+      requiresPhoto: row.type.requiresPhoto,
+      requiresSignature: row.type.requiresSignature,
     },
+    checklist:
+      row.checklistName === null
+        ? null
+        : {
+            name: row.checklistName,
+            items: row.checklistItems.map((item) => ({
+              id: item.id,
+              ...toQuestion(item),
+              value: item.value,
+              note: item.note,
+              answeredBy: item.answeredByName,
+              answeredAt: iso(item.answeredAt),
+            })),
+          },
+    photos: row.photos.map(toPhotoDto),
+    signature: row.signature
+      ? {
+          signerName: row.signature.signerName,
+          signerDocument: row.signature.signerDocument,
+          missingReason: row.signature.missingReason,
+          signedAt: row.signature.signedAt.toISOString(),
+          collectedBy: row.signature.collectedByName,
+        }
+      : null,
     cancelledAt: iso(row.cancelledAt),
     holdReason: row.holdReason,
     cancellationReason: row.cancellationReason,
@@ -209,7 +251,10 @@ function technicianWhere(): Prisma.MembershipWhereInput {
  * address are the customer's, the type and the branch are active, and the
  * technician can be one. The database only knows they are the same company's.
  */
-async function checkReferences(tx: TransactionClient, input: WorkOrderWriteInput): Promise<void> {
+async function checkReferences(
+  tx: TransactionClient,
+  input: WorkOrderWriteInput,
+): Promise<{ checklistTemplateId: string | null }> {
   const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
 
   if (!customer) {
@@ -265,6 +310,8 @@ async function checkReferences(tx: TransactionClient, input: WorkOrderWriteInput
       );
     }
   }
+
+  return type;
 }
 
 /** The next number of the company's work orders, bumped inside the caller's transaction. */
@@ -278,7 +325,7 @@ async function nextNumber(tx: TransactionClient): Promise<number> {
   return rows[0]!.value;
 }
 
-async function addEvent(
+export async function addEvent(
   tx: TransactionClient,
   workOrderId: string,
   caller: WorkOrderCaller,
@@ -298,7 +345,7 @@ async function addEvent(
   });
 }
 
-async function loadRecord(
+export async function loadRecord(
   client: TransactionClient | typeof prisma,
   id: string,
   caller: WorkOrderCaller,
@@ -327,7 +374,7 @@ async function loadRecord(
 }
 
 /** The work order as the caller may see it, locked for the change about to be made. */
-async function findForChange(tx: TransactionClient, id: string, caller: WorkOrderCaller) {
+export async function findForChange(tx: TransactionClient, id: string, caller: WorkOrderCaller) {
   const row = await tx.workOrder.findFirst({ where: { id, ...visibleTo(caller) } });
 
   if (!row) {
@@ -641,7 +688,7 @@ export const workOrderService = {
     }
 
     return withTransaction(async (tx) => {
-      await checkReferences(tx, input);
+      const type = await checkReferences(tx, input);
 
       const assignee = input.assigneeMembershipId || null;
       const scheduledAt = toInstant(input.scheduledAt, timezoneOffset);
@@ -668,6 +715,10 @@ export const workOrderService = {
           createdById: caller.accountId,
         },
       });
+
+      if (type.checklistTemplateId) {
+        await copyChecklist(tx, row.id, type.checklistTemplateId);
+      }
 
       await addEvent(tx, row.id, caller, { type: 'CREATED', toStatus: status });
 
@@ -702,7 +753,7 @@ export const workOrderService = {
         throw new ConflictError('The customer cannot change once the work has started');
       }
 
-      await checkReferences(tx, input);
+      const type = await checkReferences(tx, input);
 
       const scheduledAt = toInstant(input.scheduledAt, timezoneOffset);
       const status = isPlanningStatus(current.status)
@@ -729,6 +780,11 @@ export const workOrderService = {
           dueAt: toInstant(input.dueAt, timezoneOffset),
         },
       });
+
+      // Another type brings its own checklist while nothing has been answered yet.
+      if (input.typeId !== current.typeId && isPlanningStatus(current.status)) {
+        await copyChecklist(tx, id, type.checklistTemplateId);
+      }
 
       await addEvent(tx, id, caller, { type: 'UPDATED' });
 
@@ -776,6 +832,20 @@ export const workOrderService = {
 
       if (!allowed.includes(change.to)) {
         throw new ConflictError(`A work order cannot go from ${current.status} to ${change.to}`);
+      }
+
+      if (change.to === 'COMPLETED') {
+        const { typeRules, checklist, photos, signature } = await loadRecord(tx, id, caller);
+        const [blocker] = completionBlockers({
+          rules: typeRules,
+          checklist: checklist?.items ?? [],
+          photos,
+          hasSignature: signature !== null,
+        });
+
+        if (blocker) {
+          throw new ConflictError(completionBlockerMessages[blocker]);
+        }
       }
 
       const now = new Date();

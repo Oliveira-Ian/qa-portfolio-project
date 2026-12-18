@@ -47,6 +47,11 @@ const envSchema = z.object({
    */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().optional(),
   /**
+   * The folder uploaded files (photos, signatures) are kept in —
+   * `config/storage.ts`. Unset, `apps/api/storage`, which git ignores.
+   */
+  STORAGE_DIR: z.string().min(1).optional(),
+  /**
    * Public sign-up (`POST /api/auth/register`). Off unless set to `true`: a
    * company adds its own members (plan § 2.7); the route does not exist otherwise.
    */

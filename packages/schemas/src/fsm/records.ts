@@ -319,6 +319,12 @@ export const workOrderTypeWriteSchema = z.object({
   slaHours: positiveInt(8760, 'Invalid time'),
   requiresEquipment: z.boolean(),
   countsAsPreventive: z.boolean(),
+  /** The checklist its work orders get, `''` for none. */
+  checklistTemplateId: z.string().trim(),
+  /** Completing needs at least one photo. */
+  requiresPhoto: z.boolean(),
+  /** Completing needs the customer's signature, or the reason there is none. */
+  requiresSignature: z.boolean(),
   active: z.boolean(),
 });
 
@@ -333,6 +339,9 @@ export const emptyWorkOrderTypeFormValues: WorkOrderTypeFormValues = {
   slaHours: '',
   requiresEquipment: false,
   countsAsPreventive: false,
+  checklistTemplateId: '',
+  requiresPhoto: false,
+  requiresSignature: false,
   active: true,
 };
 
@@ -345,6 +354,9 @@ export interface WorkOrderTypeDto {
   slaHours: number | null;
   requiresEquipment: boolean;
   countsAsPreventive: boolean;
+  checklistTemplate: { id: string; name: string } | null;
+  requiresPhoto: boolean;
+  requiresSignature: boolean;
   /** Work orders of this type — a type in use can only be deactivated. */
   workOrderCount: number;
   active: boolean;
@@ -361,6 +373,9 @@ export function workOrderTypeToFormValues(type: WorkOrderTypeDto): WorkOrderType
     slaHours: type.slaHours?.toString() ?? '',
     requiresEquipment: type.requiresEquipment,
     countsAsPreventive: type.countsAsPreventive,
+    checklistTemplateId: type.checklistTemplate?.id ?? '',
+    requiresPhoto: type.requiresPhoto,
+    requiresSignature: type.requiresSignature,
     active: type.active,
   };
 }

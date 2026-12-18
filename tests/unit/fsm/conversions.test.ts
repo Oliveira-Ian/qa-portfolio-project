@@ -151,6 +151,9 @@ describe('catalog item and work order type', () => {
         slaHours: 24,
         requiresEquipment: true,
         countsAsPreventive: false,
+        checklistTemplate: { id: 'checklist-1', name: 'Corrective' },
+        requiresPhoto: true,
+        requiresSignature: false,
         workOrderCount: 3,
       }),
     ).toEqual({
@@ -161,6 +164,9 @@ describe('catalog item and work order type', () => {
       slaHours: '24',
       requiresEquipment: true,
       countsAsPreventive: false,
+      checklistTemplateId: 'checklist-1',
+      requiresPhoto: true,
+      requiresSignature: false,
       active: true,
     });
   });

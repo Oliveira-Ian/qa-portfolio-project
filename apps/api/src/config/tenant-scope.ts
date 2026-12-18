@@ -31,6 +31,11 @@ export const TENANT_MODELS: ReadonlySet<string> = new Set([
   'WorkOrder',
   'WorkOrderItem',
   'WorkOrderEvent',
+  'ChecklistTemplate',
+  'ChecklistTemplateItem',
+  'WorkOrderChecklistItem',
+  'Photo',
+  'WorkOrderSignature',
 ]);
 
 type Args = Record<string, unknown>;

@@ -29,6 +29,8 @@ services:
       DATABASE_URL: postgresql://oliveira_app:${APP_DB_PASSWORD:-oliveira_app_dev}@postgres:5432/oliveira_erp
       ADMIN_DATABASE_URL: postgresql://oliveira_admin:${ADMIN_DB_PASSWORD:-oliveira_admin_dev}@postgres:5432/oliveira_erp
       PORT: 3000
+      # Photos and signatures, on a volume so they outlive the container.
+      STORAGE_DIR: /data/storage
       # Passed through from the host shell if set (`ADMIN_EMAIL=... docker
       # compose up`) so the entrypoint's `db:seed` step can bootstrap an
       # admin. Left unset otherwise — seeding the permission catalog and
@@ -46,6 +48,8 @@ services:
       # observability container is optional (profile below), and with nothing
       # listening the exporters drop their data quietly — the API runs the same.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+    volumes:
+      - storage-data:/data/storage
     ports:
       - '3001:3000'
     depends_on:
@@ -94,4 +98,5 @@ services:
 
 volumes:
   postgres-data:
+  storage-data:
   lgtm-data:

@@ -123,9 +123,10 @@ export function checkItemsEditable(
   status: WorkOrderStatus,
   caller: WorkOrderCaller,
   assigneeMembershipId: string | null,
+  refusal = 'Materials and services are recorded while the work is in progress',
 ): void {
   if (status !== 'IN_PROGRESS' && status !== 'ON_HOLD') {
-    throw new ConflictError('Materials and services are recorded while the work is in progress');
+    throw new ConflictError(refusal);
   }
 
   if (!caller.can.edit && !isExecutingAssignee(caller, assigneeMembershipId)) {

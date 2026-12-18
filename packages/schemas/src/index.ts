@@ -13,3 +13,5 @@ export * from './address.js';
 export * from './contact.js';
 export * from './fsm/records.js';
 export * from './fsm/work-orders.js';
+export * from './fsm/checklists.js';
+export * from './fsm/photos.js';
