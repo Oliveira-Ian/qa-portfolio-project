@@ -54,11 +54,11 @@ pt-BR would overflow them; reserve up to +35% in any label that has to fit (`doc
 
 ## apps/web (Next.js)
 
-Both families load through `next/font/google` in `apps/web/app/layout.tsx` — self-hosted by Next at build
-time (no runtime request to Google; no layout shift while they load), exposed as `--font-archivo` and
+Both families load through `next/font/local` from files kept in `apps/web/app/fonts/`
+(nothing is downloaded, at build time or at run time; no layout shift while they load), exposed as `--font-archivo` and
 `--font-jetbrains-mono` and mapped to `--olv-font-sans` / `--olv-font-mono` in `oliveira-tokens.css`.
-`JetBrains_Mono` is loaded with only the two weights the data uses (400, 500) — every extra weight is
-another font file on the critical path.
+Only the `latin` file of each is preloaded; the `latin-ext` one (`--font-*-ext`) is fetched when a page
+holds one of its characters.
 
 Check **real glyphs**, not a fallback: the handoff's screenshots were rendered with a fallback font. In a
-browser, `document.fonts` should list `Archivo` and `JetBrains Mono` as loaded.
+browser, `document.fonts` should list `archivo` and `jetBrainsMono` as loaded.
