@@ -164,10 +164,10 @@ The rules have unit tests (`tests/unit/fsm/`, `npm run test:unit`).
 Everything in "The flow", the redesign and the proof of service is built. What is left to close the
 V1 is the product owner's own pass over the screens.
 
-Postponed on purpose by the product owner (2026-12-18) — the project runs locally for now: the push
-to GitHub, the release (`develop` → `main`), the public demo's host and its daily reset, and closing
-the issues #57, #60 to #65 and #72 to #77.
+Postponed on purpose by the product owner (2026-12-18) — the project runs locally for now: the release
+(`develop` → `main`), the public demo's host and its daily reset. The V1's code is on `develop` and its
+issues are closed.
 
 Optional: the catalog, branch and access screens got the V2 tokens and view mode, not a redesign.
 
-The V2 has not started. Its map, waiting for the product owner's choice, is [fsm-v2.md](fsm-v2.md).
+The V2 has not started. Its roadmap, approved on 2026-12-18, is [fsm-v2.md](fsm-v2.md).

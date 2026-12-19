@@ -81,6 +81,9 @@ the build.
 
 ## What the future phase needs to build
 
+That phase is now planned as part of the FSM V2, starting with a small pilot:
+`docs/especificacoes/fsm-v2-quality.md`. The list below is the input it starts from.
+
 This is deliberately **not** being built now — see `docs/index.md`/the project's evolution plan for
 why. When it is:
 
