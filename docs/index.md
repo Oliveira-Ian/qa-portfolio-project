@@ -21,6 +21,12 @@ This index exists to reduce context cost (tokens) and help you find the right ru
   - Accessibility: `docs/design/accessibility.md`
   - **Oliveira FSM — Design System V2** (its own identity on top of the Foundation; approved, being
     implemented): `docs/design/fsm/README.md`
+- **Oliveira FSM V2** (planned; start at the roadmap): `docs/especificacoes/fsm-v2.md`
+  - What exists today and what must be fixed first: `docs/especificacoes/fsm-v2-diagnosis.md`
+  - Auvo and Field Control, with the evidence: `docs/especificacoes/fsm-v2-benchmark.md`
+  - Customers, equipment, QR codes, contracts, plans, quotes: `docs/especificacoes/fsm-v2-records-and-contracts.md`
+  - PMOC: `docs/especificacoes/fsm-v2-pmoc.md`
+  - Test architecture, skills, agents and CI: `docs/especificacoes/fsm-v2-quality.md`
 - **A new listing screen** (a routine like People, Profiles, Users): the exact file tree to
   create — `docs/templates/new-routine.md`
 - **API responses / auth / error handling**:
@@ -68,7 +74,7 @@ Every `/api/*` route except `/api/auth/login`, `/api/auth/register` and `/health
   - People CRUD: `/erp/records/people/people`, `.../new`, `.../[id]`, `.../[id]/edit` (the edit/view pages also carry the conditional Access Account section for `USER`-typed people).
   - Profiles CRUD: `/erp/administration/access-control/profiles`, `.../new`, `.../[id]/edit`.
   - Access Control (accounts): `/erp/administration/access-control/users` — list accounts, toggle active, change role, manage profile links.
-- **Oliveira FSM** (`/fsm`): field service — dashboard, work orders (and My work orders), customers, equipment, products and services, work order types, checklists, branches, access profiles and users (`docs/especificacoes/fsm-v1.md`; what may come next: `fsm-v2.md`; how its screens are built: `fsm-ux-ui.md`); its redesign is `docs/design/fsm/`.
+- **Oliveira FSM** (`/fsm`): field service — dashboard, work orders (and My work orders), customers, equipment, products and services, work order types, checklists, branches, access profiles and users (`docs/especificacoes/fsm-v1.md`; the V2 roadmap, approved and not started: `fsm-v2.md`; how its screens are built: `fsm-ux-ui.md`); its redesign is `docs/design/fsm/`.
 
 Every one of these hrefs is a typed reference into `apps/web/lib/navigation/routes.ts#ROUTES`
 (derived from the catalog's Module/Group/Routine slugs — Category stays part of the catalog and the

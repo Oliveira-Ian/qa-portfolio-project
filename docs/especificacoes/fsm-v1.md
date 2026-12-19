@@ -170,4 +170,4 @@ the issues #57, #60 to #65 and #72 to #77.
 
 Optional: the catalog, branch and access screens got the V2 tokens and view mode, not a redesign.
 
-The V2 has not started. Its map, waiting for the product owner's choice, is [fsm-v2.md](fsm-v2.md).
+The V2 has not started. Its roadmap, approved on 2026-12-18, is [fsm-v2.md](fsm-v2.md).
