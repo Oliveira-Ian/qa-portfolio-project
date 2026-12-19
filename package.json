@@ -61,7 +61,14 @@
       "mysql2": "^3.22.0"
     },
     "@prisma/config": {
-      "deepmerge-ts": "^8.0.2"
+      "deepmerge-ts": "^8.0.2",
+      "effect": "^3.22.6"
+    },
+    "@fastify/static": {
+      "glob": "^14.0.9"
+    },
+    "@fastify/otel": {
+      "minimatch": "^11.0.18"
     }
   }
 }

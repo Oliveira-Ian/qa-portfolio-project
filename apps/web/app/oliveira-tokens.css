@@ -38,9 +38,10 @@
      variable Archivo with wdth, JetBrains Mono), whose CSS variables are set on
      <html> in app/layout.tsx; the named family stays as the fallback. */
   --olv-font-sans:
-    var(--font-archivo), 'Archivo', system-ui, sans-serif; /* variable: wght 400–600, wdth 88–118 */
+    var(--font-archivo-ext), var(--font-archivo), 'Archivo', system-ui, sans-serif; /* variable: wght 400–600, wdth 88–118 */
   --olv-font-mono:
-    var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, monospace; /* 400–500 */
+    var(--font-jetbrains-mono-ext), var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace,
+    monospace; /* 400–500 */
   --olv-font-display-stretch: 118%; /* display only (Platform: auth + Home greeting) */
   --olv-font-condensed-stretch: 88%; /* only table headers, sidebar labels, badges when pt-BR overflows */
 

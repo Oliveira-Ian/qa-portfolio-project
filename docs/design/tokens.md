@@ -78,8 +78,8 @@ theme one class at a time.
 ## Typography
 
 Archivo (variable, weight 400–600, width 88–118) for everything; JetBrains Mono (400–500) for codes,
-ids, documents, dates, counts and overlines. Both are self-hosted through `next/font/google` in
-`app/layout.tsx` (`display: swap`), exposed as `--font-archivo` and `--font-jetbrains-mono`. See
+ids, documents, dates, counts and overlines. Both are served from
+files kept in `app/fonts/`, through `next/font/local` (`display: swap`), exposed as `--font-archivo` and `--font-jetbrains-mono`. See
 `docs/design/typography.md` for the scale and rules.
 
 ## Spacing, sizing, radius, elevation, motion

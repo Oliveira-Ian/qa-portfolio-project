@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
   // sign-in's are the e-mail and the password. Requests are still logged.
   logging: { serverFunctions: false },
 
+  // The project's instructions for coding agents live in `.claude/rules/`; without this
+  // `next dev` writes an AGENTS.md of its own on every run.
+  agentRules: false,
+
   experimental: {
+    // Its upgrade reminder can stop a build; vulnerable versions are found by `npm audit`.
+    agentUpgrade: false,
     // A photo is sent through a Server Action: the API's 5 MB limit plus the form around it.
     serverActions: { bodySizeLimit: '6mb' },
     // Both ship a barrel entry with thousands of re-exports; without this the
